@@ -1,9 +1,22 @@
 import { randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { SQL } from 'bun'
-import { setupConfig } from '../src/libs/config'
+import { localUrl, pgwebPort, postgresPort, testPort } from '../src/libs/db/config'
 
-const { DATABASE_URL: url, POSTGRES_PORT: postgresPort } = setupConfig()
+function setupConfig() {
+	if (process.env.NODE_ENV && process.env.NODE_ENV !== 'development')
+		throw new Error('Setup is for local development only')
+	const port = postgresPort()
+	if (new Set([port, testPort(), pgwebPort()]).size !== 3)
+		throw new Error('Use distinct ports for POSTGRES_PORT, POSTGRES_TEST_PORT and PGWEB_PORT')
+	const local = localUrl(port)
+	const url = localUrl(port, '127.0.0.1')
+	if (process.env.DATABASE_URL && ![url, local].includes(process.env.DATABASE_URL))
+		throw new Error('Setup requires the local Compose database')
+	return { POSTGRES_PORT: port, DATABASE_URL: url }
+}
+
+const { DATABASE_URL: url, POSTGRES_PORT: port } = setupConfig()
 
 function run(cmd: string[], capture = false) {
 	const result = Bun.spawnSync({
@@ -18,7 +31,7 @@ function run(cmd: string[], capture = false) {
 
 const compose = ['docker', 'compose', '--env-file', '/dev/null', '-f', 'docker-compose.yml']
 run([...compose, 'up', '--wait', '-d', 'db'])
-if (run([...compose, 'port', 'db', '5432'], true) !== `127.0.0.1:${postgresPort}`)
+if (run([...compose, 'port', 'db', '5432'], true) !== `127.0.0.1:${port}`)
 	throw new Error('Unexpected database port')
 // A remote Docker context can publish the same port on a different machine.
 const cluster = run(

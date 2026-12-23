@@ -130,7 +130,7 @@ describe('configuration safety', () => {
 			' '.repeat(40),
 			'short',
 		]) {
-			const result = runIsolated('src/libs/env.ts', {
+			const result = runIsolated('src/libs/config.ts', {
 				NODE_ENV: 'production',
 				...(secret === undefined ? {} : { BETTER_AUTH_SECRET: secret }),
 			})
@@ -141,12 +141,12 @@ describe('configuration safety', () => {
 
 	it('accepts an explicit production secret and preserves local defaults', () => {
 		expect(
-			runIsolated('src/libs/env.ts', {
+			runIsolated('src/libs/config.ts', {
 				NODE_ENV: 'production',
 				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
 			}).exitCode,
 		).toBe(0)
-		expect(runIsolated('src/libs/env.ts', { NODE_ENV: 'development' }).exitCode).toBe(0)
+		expect(runIsolated('src/libs/config.ts', { NODE_ENV: 'development' }).exitCode).toBe(0)
 	})
 
 	it('checks the test migration target before connecting', () => {
@@ -191,12 +191,14 @@ it('rejects missing production settings, invalid origins and invalid runtime bou
 		MAX_REQUEST_BODY_BYTES: '1.2',
 		TRUSTED_PROXY_IPS: '*',
 	})) {
-		const result = runIsolated('src/libs/env.ts', { ...production, [key]: value })
+		const result = runIsolated('src/libs/config.ts', { ...production, [key]: value })
 		expect(result.exitCode, key).not.toBe(0)
 		expect(result.stderr.toString()).toContain(key)
 	}
 	for (const key of ['DATABASE_URL', 'BETTER_AUTH_URL', 'ALLOWED_ORIGINS']) {
-		expect(runIsolated('src/libs/env.ts', { ...production, [key]: '' }).exitCode, key).not.toBe(0)
+		expect(runIsolated('src/libs/config.ts', { ...production, [key]: '' }).exitCode, key).not.toBe(
+			0,
+		)
 	}
 })
 it('refuses to set up a non-development environment', () => {
@@ -220,7 +222,7 @@ it('sets the SQL pool size and normalizes proxy IPs', () => {
 			'-e',
 			`
  import {sql} from './src/libs/db'
- import { config } from './src/libs/env'
+ import { config } from './src/libs/config'
  console.log(JSON.stringify([sql.options.max,config.TRUSTED_PROXY_IPS]))
  await sql.end()
  `,
@@ -241,7 +243,7 @@ describe('local database ports', () => {
 		runIsolated(
 			[
 				'-e',
-				`import { config } from './src/libs/env'
+				`import { config } from './src/libs/config'
 				console.log([config.DATABASE_URL, config.TEST_DATABASE_URL].map(u => new URL(u).port).join(','))`,
 			],
 			{ NODE_ENV: 'test', ...settings },
@@ -290,8 +292,8 @@ describe('shared configuration', () => {
 		runIsolated(
 			[
 				'-e',
-				`import { loadConfig, dashboardConfig } from './src/libs/config'
-				const config = loadConfig()
+				`import { config } from './src/libs/config'
+				import { dashboardConfig } from './scripts/dashboard'
 				const dashboard = dashboardConfig()
 				console.log(JSON.stringify([config.PORT, config.POSTGRES_PORT, config.POSTGRES_TEST_PORT,
 					config.PGWEB_PORT, dashboard.DASHBOARD_PORT, new URL(dashboard.DASHBOARD_DATABASE_URL).port]))`,
@@ -342,11 +344,24 @@ it('keeps production database tooling independent of API credentials and local p
 	const result = runIsolated(
 		[
 			'-e',
-			`import { databaseConfig } from './src/libs/config'
+			`import { databaseConfig } from './src/libs/db/config'
 			console.log(databaseConfig().QUEUE_POOL_MAX)`,
 		],
 		{ NODE_ENV: 'production', QUEUE_POOL_MAX: '7', POSTGRES_PORT: 'ignored' },
 	)
 	expect(result.exitCode).toBe(0)
 	expect(result.stdout.toString().trim()).toBe('7')
+})
+
+it('loads dashboard settings without starting the server or requiring API credentials', () => {
+	const result = runIsolated(
+		[
+			'-e',
+			`import { dashboardConfig } from './scripts/dashboard'
+		console.log(dashboardConfig().DASHBOARD_PORT)`,
+		],
+		{ NODE_ENV: 'production', DASHBOARD_PORT: '18082', DATABASE_URL: '' },
+	)
+	expect(result.exitCode).toBe(0)
+	expect(result.stdout.toString().trim()).toBe('18082')
 })

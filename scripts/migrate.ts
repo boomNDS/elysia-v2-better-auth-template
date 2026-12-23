@@ -2,7 +2,7 @@ import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/bun-sql'
 import { migrate } from 'drizzle-orm/bun-sql/migrator'
 
-import { databaseConfig } from '../src/libs/config'
+import { databaseConfig } from '../src/libs/db/config'
 import { migrateQueue } from '../src/libs/queue'
 
 const config = databaseConfig()

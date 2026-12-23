@@ -1,5 +1,5 @@
 import { defineConfig } from 'drizzle-kit'
-import { databaseConfig } from './src/libs/config'
+import { databaseConfig } from './src/libs/db/config'
 
 export default defineConfig({
 	dialect: 'postgresql',

@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test'
-import { config } from '../../src/libs/env'
+import { config } from '../../src/libs/config'
 
 function probe(trusted: boolean, code: string) {
 	const result = Bun.spawnSync({
@@ -9,7 +9,7 @@ function probe(trusted: boolean, code: string) {
 			'-e',
 			`
   import {app} from './src/app'
-  import { config } from './src/libs/env'
+  import { config } from './src/libs/config'
   config.PORT=0
   await import('./src/index')
   const origin='http://127.0.0.1:'+app.server.port

@@ -2,7 +2,7 @@
 
 Use [the example file](../.env.example) locally. The [setup command](../README.md#setup) targets the local Compose database and creates a private `.env` only when absent. Set deployment values in your host's runtime settings or secret store. Never commit credentials or include them in images.
 
-[Configuration defaults and validation](../src/libs/config.ts) are shared by the API, worker and scripts. The application validates settings at startup. CLI commands load their own settings, so migrations can run without email credentials. Compose interpolates host ports separately.
+The [runtime config](../src/libs/config.ts) validates API and worker settings at startup. [Database settings](../src/libs/db/config.ts) are shared with Drizzle and migrations, which can run without [Resend credentials](../src/libs/mailer/config.ts). The [setup](../scripts/setup.ts), [seed](../scripts/seed.ts) and [dashboard](../scripts/dashboard.ts) scripts own their command-specific defaults. Compose interpolates host ports separately.
 
 ## Production requirements
 

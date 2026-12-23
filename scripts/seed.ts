@@ -1,15 +1,32 @@
 import { eq } from 'drizzle-orm'
 
-import { NodeEnv, seedConfig } from '../src/libs/config'
+import { Role } from '../src/libs/auth/role'
+import { config, NodeEnv } from '../src/libs/config'
 import { db, sql } from '../src/libs/db'
 import { user } from '../src/libs/db/table'
-import { config } from '../src/libs/env'
 
 if (
 	config.NODE_ENV !== NodeEnv.DEVELOPMENT ||
 	!['localhost', '127.0.0.1', '[::1]', 'db'].includes(new URL(config.DATABASE_URL).hostname)
 ) {
 	throw new Error('Refusing to seed outside a local development database')
+}
+
+function seedConfig() {
+	return [
+		{
+			email: process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com',
+			password: process.env.SEED_ADMIN_PASSWORD ?? 'admin-password-change-me',
+			name: 'Admin',
+			role: Role.ADMIN,
+		},
+		{
+			email: process.env.SEED_USER_EMAIL ?? 'user@example.com',
+			password: process.env.SEED_USER_PASSWORD ?? 'user-password-change-me',
+			name: 'User',
+			role: Role.USER,
+		},
+	] as const
 }
 
 const { auth } = await import('../src/libs/auth/better-auth')

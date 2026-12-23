@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test'
-
+import { config } from '../../src/libs/config'
 import { sql } from '../../src/libs/db'
-import { config } from '../../src/libs/env'
 import { assertTestDatabase } from '../database-safety'
 
 for (const mode of ['separate', 'embedded'])
@@ -61,7 +60,7 @@ for (const mode of ['separate', 'embedded'])
 				return Response.json({ id: 'accepted' })
 			}
 			if (process.env.WORKER_MODE === 'embedded') {
-				const { config } = await import('./src/libs/env')
+				const { config } = await import('./src/libs/config')
 				config.PORT = 0
 				await import('./src/index')
 			} else await import('./src/worker')

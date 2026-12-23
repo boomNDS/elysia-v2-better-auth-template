@@ -1,8 +1,7 @@
 import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/bun-sql'
-import { NodeEnv } from '../config'
+import { config, NodeEnv } from '../config'
 
-import { config } from '../env'
 import * as schema from './table'
 
 const url = config.NODE_ENV === NodeEnv.TEST ? config.TEST_DATABASE_URL : config.DATABASE_URL

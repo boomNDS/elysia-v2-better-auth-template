@@ -19,7 +19,7 @@ for (const [signal, flags] of [
 					await Bun.sleep(100)
 					return 'finished'
 				})
-				const { config } = await import('./src/libs/env')
+				const { config } = await import('./src/libs/config')
 				config.PORT = 0
 				await import('./src/index')
 				const response = await fetch('http://127.0.0.1:' + app.server.port + '/drain')

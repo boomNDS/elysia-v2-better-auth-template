@@ -1,7 +1,6 @@
 import { app } from './app'
-import { WorkerMode } from './libs/config'
+import { config, WorkerMode } from './libs/config'
 import { sql } from './libs/db'
-import { config } from './libs/env'
 import { logger } from './libs/logger'
 import { producer } from './libs/mailer'
 import { onShutdown } from './libs/shutdown'

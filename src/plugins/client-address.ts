@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 
-import { config } from '../libs/env'
+import { config } from '../libs/config'
 import { clientIpHeader, normalizeIp } from '../libs/ip'
 
 // Only the last trusted proxy may set X-Real-IP. Never accept a client-supplied internal header.

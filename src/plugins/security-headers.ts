@@ -1,7 +1,5 @@
 import { Elysia } from 'elysia'
-import { NodeEnv } from '../libs/config'
-
-import { config } from '../libs/env'
+import { config, NodeEnv } from '../libs/config'
 
 const headers: Record<string, string> = {
 	'x-content-type-options': 'nosniff',

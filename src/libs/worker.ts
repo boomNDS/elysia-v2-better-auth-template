@@ -1,5 +1,4 @@
-import { NodeEnv } from './config'
-import { config } from './env'
+import { config, NodeEnv } from './config'
 import { logger } from './logger'
 import { deliverJob, type MailJob } from './mailer'
 import { mailQueue, queueClient } from './queue'

@@ -1,7 +1,6 @@
 import { pino } from 'pino'
 import { name } from '../../package.json'
-import { NodeEnv } from './config'
-import { config } from './env'
+import { config, NodeEnv } from './config'
 
 export const logger = pino({
 	name,

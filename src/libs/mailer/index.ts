@@ -1,9 +1,8 @@
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto'
-import { NodeEnv, resendConfig } from '../config'
-
-import { config } from '../env'
+import { config, NodeEnv } from '../config'
 import { logger } from '../logger'
 import { mailQueue, queueClient } from '../queue'
+import { resendConfig } from './config'
 
 export type Mail = {
 	to: string
