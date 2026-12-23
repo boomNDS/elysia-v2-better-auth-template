@@ -32,7 +32,7 @@ Test logic in isolation, transactions and migrations with PostgreSQL, and auth a
 bun run check
 docker compose up --wait -d db-test
 # Destructively resets only the disposable local test database:
-NODE_ENV=test TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/app_test bun test
+NODE_ENV=test bun test
 ```
 
 Run changed scripts against safe targets. Review affected callers, tests, migrations, API docs and README. Report checks, unapplied migrations and limitations. A skill alone cannot authorize publishing, pushing or global installs.

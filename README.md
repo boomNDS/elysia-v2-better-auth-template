@@ -6,7 +6,7 @@ A Bun API template with Elysia 2 RC, Better Auth, PostgreSQL and Drizzle ORM.
 
 ## Setup
 
-Choose **Use this template** on GitHub, clone your new repository and open its directory. Install Bun 1.5.0 and Docker with Compose.
+Choose **Use this template** on GitHub, clone your new repository and open its directory. Install Bun 1.5.0 and Docker with Compose. If ports 5432, 5433 or 8081 are busy, [configure local ports](docs/CONFIGURATION.md#local-compose-ports) before setup.
 
 ```sh
 bun run setup
@@ -15,7 +15,7 @@ bun run dev
 
 Open [API docs](http://localhost:3000/docs) or check [database readiness](http://localhost:3000/ready).
 
-Setup installs dependencies, starts PostgreSQL on `127.0.0.1:5432` and applies migrations. It creates a local auth secret only when `.env` is absent. For another database, follow [custom setup](docs/DEVELOPMENT.md#databases).
+Setup installs dependencies, starts PostgreSQL on `127.0.0.1:5432` by default and applies migrations. It creates a local auth secret only when `.env` is absent. For another database, follow [custom setup](docs/DEVELOPMENT.md#databases).
 
 ## Features and stack
 
@@ -69,6 +69,9 @@ Local setup works with the defaults. Override them in `.env` as needed and keep 
 | Variable             | Local default                                     |
 | -------------------- | ------------------------------------------------- |
 | `PORT`               | `3000`                                            |
+| `POSTGRES_PORT`      | `5432` (development)                              |
+| `POSTGRES_TEST_PORT` | `5433` (disposable tests)                         |
+| `PGWEB_PORT`         | `8081` (optional database UI)                     |
 | `DATABASE_URL`       | `postgres://postgres:postgres@localhost:5432/app` |
 | `BETTER_AUTH_SECRET` | Generated on first setup if `.env` is absent      |
 | `BETTER_AUTH_URL`    | `http://localhost:<PORT>`                         |

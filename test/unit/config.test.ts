@@ -234,3 +234,52 @@ it('sets the SQL pool size and normalizes proxy IPs', () => {
 	expect(result.exitCode).toBe(0)
 	expect(JSON.parse(result.stdout.toString())).toEqual([4, ['192.0.2.1', '2001:db8::1']])
 })
+
+describe('local database ports', () => {
+	const probe = (settings: Record<string, string>) =>
+		runIsolated(
+			[
+				'-e',
+				`import { env } from './src/libs/env'
+				console.log([env.DATABASE_URL, env.TEST_DATABASE_URL].map(u => new URL(u).port).join(','))`,
+			],
+			{ NODE_ENV: 'test', ...settings },
+		)
+
+	it('uses Compose defaults and custom ports unless full URLs are supplied', () => {
+		expect(probe({}).stdout.toString().trim()).toBe('5432,5433')
+		const ports = { POSTGRES_PORT: '15432', POSTGRES_TEST_PORT: '15433' }
+		expect(probe(ports).stdout.toString().trim()).toBe('15432,15433')
+		const result = probe({
+			...ports,
+			DATABASE_URL: 'postgres://localhost:25432/app',
+			TEST_DATABASE_URL: 'postgres://localhost:25433/app_test',
+		})
+		expect(result.stdout.toString().trim()).toBe('25432,25433')
+	})
+
+	it('rejects invalid local ports before connecting', () => {
+		for (const value of ['0', '65536', '-1', '1.5', '5432/other', '5432?host=remote']) {
+			for (const name of ['POSTGRES_PORT', 'POSTGRES_TEST_PORT']) {
+				const result = probe({ [name]: value })
+				expect(result.exitCode).not.toBe(0)
+				expect(result.stderr.toString()).toContain(name)
+			}
+		}
+	})
+})
+
+it('rejects invalid or overlapping Compose ports before setup starts Docker', () => {
+	for (const settings of [
+		{ PGWEB_PORT: '65536' },
+		{ POSTGRES_TEST_PORT: '5432' },
+		{ PGWEB_PORT: '5433' },
+	]) {
+		const result = runIsolated('scripts/setup.ts', {
+			...settings,
+			DATABASE_URL: 'postgres://127.0.0.1:1/app',
+		})
+		expect(result.exitCode).not.toBe(0)
+		expect(result.stderr.toString()).toMatch(/PGWEB_PORT|distinct ports/)
+	}
+})

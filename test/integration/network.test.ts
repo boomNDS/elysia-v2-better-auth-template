@@ -1,4 +1,5 @@
 import { expect, it } from 'bun:test'
+import { localTestDatabaseUrl } from '../../src/libs/db/url'
 
 function probe(trusted: boolean, code: string) {
 	const result = Bun.spawnSync({
@@ -24,8 +25,7 @@ function probe(trusted: boolean, code: string) {
 		env: {
 			NODE_ENV: 'production',
 			LOG_LEVEL: 'error',
-			DATABASE_URL:
-				process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5433/app_test',
+			DATABASE_URL: process.env.TEST_DATABASE_URL ?? localTestDatabaseUrl,
 			BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
 			BETTER_AUTH_URL: 'https://api.example.com',
 			ALLOWED_ORIGINS: 'https://app.example.com',

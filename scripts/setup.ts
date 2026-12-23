@@ -1,14 +1,16 @@
 import { randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { SQL } from 'bun'
+import { localDatabaseUrl, localPort, postgresPort, postgresTestPort } from '../src/libs/db/url'
 
 if (process.env.NODE_ENV && process.env.NODE_ENV !== 'development')
 	throw new Error('Setup is for local development only')
-const url = 'postgres://postgres:postgres@127.0.0.1:5432/app'
-if (
-	process.env.DATABASE_URL &&
-	![url, url.replace('127.0.0.1', 'localhost')].includes(process.env.DATABASE_URL)
-)
+const pgwebPort = localPort('PGWEB_PORT', 8081)
+if (new Set([postgresPort, postgresTestPort, pgwebPort]).size !== 3)
+	throw new Error('Use distinct ports for POSTGRES_PORT, POSTGRES_TEST_PORT and PGWEB_PORT')
+
+const url = localDatabaseUrl.replace('localhost', '127.0.0.1')
+if (process.env.DATABASE_URL && ![url, localDatabaseUrl].includes(process.env.DATABASE_URL))
 	throw new Error('Setup requires the local Compose database')
 
 function run(cmd: string[], capture = false) {
@@ -25,7 +27,7 @@ function run(cmd: string[], capture = false) {
 run([process.execPath, '--no-env-file', 'install', '--frozen-lockfile'])
 const compose = ['docker', 'compose', '--env-file', '/dev/null', '-f', 'docker-compose.yml']
 run([...compose, 'up', '--wait', '-d', 'db'])
-if (run([...compose, 'port', 'db', '5432'], true) !== '127.0.0.1:5432')
+if (run([...compose, 'port', 'db', '5432'], true) !== `127.0.0.1:${postgresPort}`)
 	throw new Error('Unexpected database port')
 // A remote Docker context can publish the same port on a different machine.
 const cluster = run(
@@ -58,7 +60,7 @@ await writeFile('.env', `BETTER_AUTH_SECRET=${randomBytes(32).toString('hex')}\n
 	mode: 0o600,
 }).catch((error) => {
 	if (error.code !== 'EEXIST') throw error
-	console.log('Existing .env preserved. Setup targets only the default Compose database.')
+	console.log('Existing .env preserved. Setup targets only the local Compose database.')
 })
 run([process.execPath, '--no-env-file', 'scripts/migrate.ts'])
 console.log('Local setup complete. Run bun run dev.')

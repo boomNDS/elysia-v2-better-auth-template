@@ -1,6 +1,6 @@
 # Environment configuration
 
-Use [the example file](../.env.example) locally. The [setup command](../README.md#setup) targets the default Compose database and creates a private `.env` only when absent. Set deployment values in your host's runtime settings or secret store. Never commit credentials or include them in images.
+Use [the example file](../.env.example) locally. The [setup command](../README.md#setup) targets the local Compose database and creates a private `.env` only when absent. Set deployment values in your host's runtime settings or secret store. Never commit credentials or include them in images.
 
 ## Production requirements
 
@@ -29,6 +29,24 @@ Production origins must be canonical HTTPS origins without credentials, paths, t
 | `QUEUE_POOL_MAX`         | `3`        | 1–100 per producer or worker. See [capacity planning](DEPLOYMENT.md#capacity-and-limits).                                       |
 | `MAX_REQUEST_BODY_BYTES` | `1048576`  | HTTP body limit in bytes, integer 1–2147483647.                                                                                 |
 | `TRUSTED_PROXY_IPS`      | Empty      | Comma-separated exact proxy IPs. Only trust peers that overwrite `X-Real-IP`. See [proxy setup](DEPLOYMENT.md#trusted-proxies). |
+
+## Local Compose ports
+
+To avoid conflicts with another project, set these variables in the project root `.env` before running `bun run setup`. For example, use the following alternate ports.
+
+```dotenv
+POSTGRES_PORT=15432
+POSTGRES_TEST_PORT=15433
+PGWEB_PORT=18081
+```
+
+Use distinct integers from 1 to 65535. The defaults are 5432, 5433 and 8081 respectively. Docker binds only to `127.0.0.1`. Inside Compose, PostgreSQL still listens on 5432 and pgweb on 8081. The API's `PORT` and dashboard port 8082 are independent.
+
+- `POSTGRES_PORT` sets the default for the API, Drizzle, migrations, seeding and the dashboard. `POSTGRES_TEST_PORT` sets the default for tests and test migrations.
+- Explicit `DATABASE_URL`, `TEST_DATABASE_URL` and `DASHBOARD_DATABASE_URL` override their respective connection defaults. They do not change Docker bindings. Setup refuses a `DATABASE_URL` that differs from the local Compose target. Production still requires an explicit database URL.
+- Setup preserves an existing `.env`. If creating it yourself, use [the example](../.env.example) to generate a unique auth secret. Shell exports override file values. Keep ports in `.env` for consistency across terminals.
+
+After changing ports, rerun `bun run setup`, then `docker compose up --wait -d db-test` and restart the API. Restart [pgweb](DEVELOPMENT.md#databases) if used. Check bindings with `docker compose ps`. Changing ports does not require removing volumes.
 
 ## Local tools
 

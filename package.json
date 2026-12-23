@@ -6,7 +6,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"setup": "bun --no-env-file scripts/setup.ts",
+		"setup": "bun scripts/setup.ts",
 		"test:unit": "NODE_ENV=test bun test --config=bunfig.unit.toml ./test/unit",
 		"test:integration": "NODE_ENV=test bun test ./test/integration",
 		"test:docker": "bash scripts/smoke.sh",
@@ -15,7 +15,7 @@
 		"start": "bun src/index.ts",
 		"worker": "bun src/worker.ts",
 		"dashboard": "PGBOSS_DASHBOARD_READ_ONLY=true bun run dashboard:manage",
-		"dashboard:manage": "HOST=127.0.0.1 PORT=8082 DATABASE_URL=${DASHBOARD_DATABASE_URL:-postgres://postgres:postgres@127.0.0.1:5432/app} pg-boss-dashboard",
+		"dashboard:manage": "bun scripts/dashboard.ts",
 		"test": "bun test",
 		"typecheck": "tsc --noEmit",
 		"check": "biome check . && bun run typecheck",

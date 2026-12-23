@@ -6,7 +6,9 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app
     ports:
-      - "127.0.0.1:5432:5432"
+      - target: 5432
+        published: "${POSTGRES_PORT:-5432}"
+        host_ip: 127.0.0.1
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -22,7 +24,9 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: app_test
     ports:
-      - "127.0.0.1:5433:5432"
+      - target: 5432
+        published: "${POSTGRES_TEST_PORT:-5433}"
+        host_ip: 127.0.0.1
     tmpfs:
       - /var/lib/postgresql
     healthcheck:
@@ -37,7 +41,9 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/app?sslmode=disable
     ports:
-      - "127.0.0.1:8081:8081"
+      - target: 8081
+        published: "${PGWEB_PORT:-8081}"
+        host_ip: 127.0.0.1
     depends_on:
       db:
         condition: service_healthy

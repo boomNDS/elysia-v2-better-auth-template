@@ -31,13 +31,13 @@ For a custom database, run `bun install --frozen-lockfile`, configure [the conne
 
 For schema changes, edit `src/libs/db/table.ts`, run `bun run db:generate`, review the SQL and apply it with `bun run db:migrate`. Keep `auth.config.ts` aligned with runtime auth configuration when changing Better Auth fields or plugins. Keep the `auth` CLI pinned to the runtime version. Review output from `bun run auth generate --config ./auth.config.ts --output ./auth-preview.ts` before updating `src/libs/db/auth-schema.ts` and generating migrations. Never rewrite applied migrations.
 
-Compose provides development PostgreSQL on port 5432 and disposable test PostgreSQL on 5433. To start pgweb, run `docker compose --profile tools up --wait -d pgweb`, then visit `http://localhost:8081`. Published ports bind to 127.0.0.1. Default credentials are for local development only.
+Compose defaults to 5432 for development and 5433 for disposable tests. See [local port overrides](CONFIGURATION.md#local-compose-ports). To start pgweb, run `docker compose --profile tools up --wait -d pgweb`, then visit `http://localhost:8081` or use your configured `PGWEB_PORT`. Published ports bind to 127.0.0.1. Default credentials are for local development only.
 
 ## Local queue dashboard
 
 After `bun run db:migrate`, use Node.js 22.12+ and the installed development dependencies. Run `bun run dashboard` and open [127.0.0.1:8082](http://127.0.0.1:8082). The [pg-boss dashboard](https://pgboss.io/dashboard) shows the `auth-email` queue, jobs, schedules and worker instances. Local signups use the log mailer, so an empty queue is expected.
 
-The dashboard defaults to the Compose development database on port 5432. It ignores the API's `DATABASE_URL` to avoid connecting to a deployment accidentally. Set `DASHBOARD_DATABASE_URL` separately to inspect a different local database.
+The dashboard defaults to the Compose development database on `POSTGRES_PORT` (default 5432). It ignores the API's `DATABASE_URL` to avoid connecting to a deployment accidentally. Set `DASHBOARD_DATABASE_URL` separately to inspect a different local database.
 
 To retry or cancel a job, stop the read-only process and run `bun run dashboard:manage` on the same port. This enables writes for anyone with access to the local endpoint. Keep it private and stop it when finished. The dashboard runs separately from Elysia and has no application session guards. Use the API to enqueue encrypted authentication mail.
 
