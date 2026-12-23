@@ -2,24 +2,22 @@ import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/bun-sql'
 import { migrate } from 'drizzle-orm/bun-sql/migrator'
 
-import { localDatabaseUrl, localTestDatabaseUrl, requireDatabaseUrl } from '../src/libs/db/url'
+import { databaseConfig } from '../src/libs/config'
 import { migrateQueue } from '../src/libs/queue'
 
-if (process.env.NODE_ENV === 'production') requireDatabaseUrl(process.env.DATABASE_URL)
-
-const application = process.env.DATABASE_URL ?? localDatabaseUrl
+const config = databaseConfig()
 const isTest = process.argv[2] === 'test'
-const url = isTest ? (process.env.TEST_DATABASE_URL ?? localTestDatabaseUrl) : application
+const url = isTest ? config.TEST_DATABASE_URL : config.DATABASE_URL
 
 if (isTest) {
 	const { assertTestDatabase } = await import('../test/database-safety')
-	assertTestDatabase(url, application, process.env.NODE_ENV)
+	assertTestDatabase(url, config.DATABASE_URL, process.env.NODE_ENV)
 }
 
 const sql = new SQL(url)
 
 await migrate(drizzle({ client: sql }), { migrationsFolder: './drizzle' })
 await sql.end()
-await migrateQueue(url)
+await migrateQueue(url, config.QUEUE_POOL_MAX)
 
 console.log(`migrations applied to ${isTest ? 'test' : 'application'} database`)

@@ -5,7 +5,7 @@ import { admin as adminPlugin } from 'better-auth/plugins'
 import { name } from '../../../package.json'
 import { db } from '../db'
 import * as schema from '../db/table'
-import { env } from '../env'
+import { config } from '../env'
 import { clientIpHeader } from '../ip'
 import { mailer } from '../mailer'
 import { ac, roles } from './permissions'
@@ -13,8 +13,8 @@ import { ac, roles } from './permissions'
 export const auth = betterAuth({
 	appName: name,
 	advanced: { ipAddress: { ipAddressHeaders: [clientIpHeader], ipv6Subnet: 128 } },
-	baseURL: env.BETTER_AUTH_URL,
-	secret: env.BETTER_AUTH_SECRET,
+	baseURL: config.BETTER_AUTH_URL,
+	secret: config.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg', schema }),
 	emailAndPassword: {
 		enabled: true,
@@ -35,7 +35,7 @@ export const auth = betterAuth({
 				text: `Verify your email: ${url}`,
 			}),
 	},
-	trustedOrigins: env.ALLOWED_ORIGINS,
+	trustedOrigins: config.ALLOWED_ORIGINS,
 	// Admin mutations must use our transactional, audited application routes.
 	disabledPaths: [
 		'/admin/set-role',

@@ -1,11 +1,11 @@
 import { cors } from '@elysia/cors'
 import { Elysia } from 'elysia'
 
-import { env } from '../libs/env'
+import { config } from '../libs/env'
 
 export const corsPlugin = new Elysia({ name: 'cors' }).use(
 	cors({
-		origin: env.ALLOWED_ORIGINS,
+		origin: config.ALLOWED_ORIGINS,
 		credentials: true,
 	}),
 )

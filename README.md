@@ -71,6 +71,7 @@ Local setup works with the defaults. Override them in `.env` as needed and keep 
 | `PORT`               | `3000`                                            |
 | `POSTGRES_PORT`      | `5432` (development)                              |
 | `POSTGRES_TEST_PORT` | `5433` (disposable tests)                         |
+| `DASHBOARD_PORT`     | `8082` (local pg-boss dashboard)                  |
 | `PGWEB_PORT`         | `8081` (optional database UI)                     |
 | `DATABASE_URL`       | `postgres://postgres:postgres@localhost:5432/app` |
 | `BETTER_AUTH_SECRET` | Generated on first setup if `.env` is absent      |
@@ -98,18 +99,18 @@ For your first endpoint, copy the [health route](src/routes/meta/index.ts) patte
 
 ## Commands and tests
 
-| Command                  | Purpose                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `bun run dev`            | Start the API with hot reload                                                       |
-| `bun run db:generate`    | Generate migrations after a schema change                                           |
-| `bun run db:migrate`     | Apply reviewed migrations to the configured database                                |
-| `bun run dashboard`      | Inspect local queues at [127.0.0.1:8082](http://127.0.0.1:8082) with Node.js 22.12+ |
-| `bun run start`          | Start the API without hot reload                                                    |
-| `bun run worker`         | Run the production email worker separately                                          |
-| `bun run check`          | Check formatting, lint and TypeScript                                               |
-| `bun run test:unit`      | Run tests without Docker                                                            |
-| `bun run test:docker`    | Smoke test the production image with isolated PostgreSQL                            |
-| `bun run security:check` | Check for high or critical dependency advisories                                    |
+| Command                  | Purpose                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `bun run dev`            | Start the API with hot reload                                |
+| `bun run db:generate`    | Generate migrations after a schema change                    |
+| `bun run db:migrate`     | Apply reviewed migrations to the configured database         |
+| `bun run dashboard`      | Inspect local queues on `DASHBOARD_PORT` with Node.js 22.12+ |
+| `bun run start`          | Start the API without hot reload                             |
+| `bun run worker`         | Run the production email worker separately                   |
+| `bun run check`          | Check formatting, lint and TypeScript                        |
+| `bun run test:unit`      | Run tests without Docker                                     |
+| `bun run test:docker`    | Smoke test the production image with isolated PostgreSQL     |
+| `bun run security:check` | Check for high or critical dependency advisories             |
 
 **Use only a disposable test database.** Integration tests and plain `bun test` drop the `public`, `drizzle` and `pgboss` schemas, even for filtered runs. Check [the test database settings](docs/CONFIGURATION.md#local-tools) first.
 

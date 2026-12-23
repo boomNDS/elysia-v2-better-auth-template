@@ -1,12 +1,12 @@
 import { SQL } from 'bun'
 import { drizzle } from 'drizzle-orm/bun-sql'
 
-import { env } from '../env'
+import { config } from '../env'
 import * as schema from './table'
 
-const url = env.NODE_ENV === 'test' ? env.TEST_DATABASE_URL : env.DATABASE_URL
+const url = config.NODE_ENV === 'test' ? config.TEST_DATABASE_URL : config.DATABASE_URL
 
-export const sql = new SQL(url, { max: env.DB_POOL_MAX })
+export const sql = new SQL(url, { max: config.DB_POOL_MAX })
 
 export const db = drizzle({ client: sql, schema })
 

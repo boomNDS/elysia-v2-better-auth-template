@@ -2,6 +2,8 @@
 
 Use [the example file](../.env.example) locally. The [setup command](../README.md#setup) targets the local Compose database and creates a private `.env` only when absent. Set deployment values in your host's runtime settings or secret store. Never commit credentials or include them in images.
 
+[Configuration defaults and validation](../src/libs/config.ts) are shared by the API, worker and scripts. The application validates settings at startup. CLI commands load their own settings, so migrations can run without email credentials. Compose interpolates host ports separately.
+
 ## Production requirements
 
 Set all seven variables for both the API and worker. The migration command needs only the first two. The production image sets `NODE_ENV` automatically.
@@ -26,7 +28,7 @@ Production origins must be canonical HTTPS origins without credentials, paths, t
 | `LOG_LEVEL`              | `info`     | `debug`, `info`, `warn` or `error`. Tests silence Pino.                                                                         |
 | `WORKER_MODE`            | `separate` | In production run a worker separately or choose `embedded` to start one per API.                                                |
 | `DB_POOL_MAX`            | `10`       | 1–100 connections per application pool.                                                                                         |
-| `QUEUE_POOL_MAX`         | `3`        | 1–100 per producer or worker. See [capacity planning](DEPLOYMENT.md#capacity-and-limits).                                       |
+| `QUEUE_POOL_MAX`         | `3`        | 1–100 per producer, worker or migration client. See [capacity planning](DEPLOYMENT.md#capacity-and-limits).                     |
 | `MAX_REQUEST_BODY_BYTES` | `1048576`  | HTTP body limit in bytes, integer 1–2147483647.                                                                                 |
 | `TRUSTED_PROXY_IPS`      | Empty      | Comma-separated exact proxy IPs. Only trust peers that overwrite `X-Real-IP`. See [proxy setup](DEPLOYMENT.md#trusted-proxies). |
 
@@ -40,7 +42,7 @@ POSTGRES_TEST_PORT=15433
 PGWEB_PORT=18081
 ```
 
-Use distinct integers from 1 to 65535. The defaults are 5432, 5433 and 8081 respectively. Docker binds only to `127.0.0.1`. Inside Compose, PostgreSQL still listens on 5432 and pgweb on 8081. The API's `PORT` and dashboard port 8082 are independent.
+Use distinct integers from 1 to 65535. The defaults are 5432, 5433 and 8081 respectively. Docker binds only to `127.0.0.1`. Inside Compose, PostgreSQL still listens on 5432 and pgweb on 8081. The API's `PORT` and dashboard's `DASHBOARD_PORT` are independent.
 
 - `POSTGRES_PORT` sets the default for the API, Drizzle, migrations, seeding and the dashboard. `POSTGRES_TEST_PORT` sets the default for tests and test migrations.
 - Explicit `DATABASE_URL`, `TEST_DATABASE_URL` and `DASHBOARD_DATABASE_URL` override their respective connection defaults. They do not change Docker bindings. Setup refuses a `DATABASE_URL` that differs from the local Compose target. Production still requires an explicit database URL.
@@ -57,7 +59,8 @@ After changing ports, rerun `bun run setup`, then `docker compose up --wait -d d
 | `SEED_ADMIN_PASSWORD`        | `admin-password-change-me`                             | Development admin password.                                                                                                                                                               |
 | `SEED_USER_EMAIL`            | `user@example.com`                                     | Development user login.                                                                                                                                                                   |
 | `SEED_USER_PASSWORD`         | `user-password-change-me`                              | Development user password.                                                                                                                                                                |
+| `DASHBOARD_PORT`             | `8082`                                                 | Local pg-boss web interface, 1-65535. Choose a free port distinct from the API and Compose services.                                                                                      |
 | `DASHBOARD_DATABASE_URL`     | `postgres://postgres:postgres@127.0.0.1:5432/app`      | Independent of the API database setting.                                                                                                                                                  |
 | `PGBOSS_DASHBOARD_READ_ONLY` | Forced to `true` by `dashboard`                        | `dashboard:manage` inherits this setting and allows writes by default.                                                                                                                    |
 
-Both [dashboard commands](DEVELOPMENT.md#local-queue-dashboard) fix `HOST=127.0.0.1` and `PORT=8082`. Keep the dashboard private. Seeding skips existing emails and requires local development mode.
+Both [dashboard commands](DEVELOPMENT.md#local-queue-dashboard) bind only to `127.0.0.1` on `DASHBOARD_PORT`. Keep the dashboard private. Seeding skips existing emails and requires local development mode.

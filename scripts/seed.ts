@@ -1,33 +1,19 @@
 import { eq } from 'drizzle-orm'
 
+import { seedConfig } from '../src/libs/config'
 import { db, sql } from '../src/libs/db'
 import { user } from '../src/libs/db/table'
-import { env } from '../src/libs/env'
+import { config } from '../src/libs/env'
 
 if (
-	env.NODE_ENV !== 'development' ||
-	!['localhost', '127.0.0.1', '[::1]', 'db'].includes(new URL(env.DATABASE_URL).hostname)
+	config.NODE_ENV !== 'development' ||
+	!['localhost', '127.0.0.1', '[::1]', 'db'].includes(new URL(config.DATABASE_URL).hostname)
 ) {
 	throw new Error('Refusing to seed outside a local development database')
 }
 
 const { auth } = await import('../src/libs/auth/better-auth')
-const seeds = [
-	{
-		email: process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com',
-		password: process.env.SEED_ADMIN_PASSWORD ?? 'admin-password-change-me',
-		name: 'Admin',
-		role: 'admin',
-	},
-	{
-		email: process.env.SEED_USER_EMAIL ?? 'user@example.com',
-		password: process.env.SEED_USER_PASSWORD ?? 'user-password-change-me',
-		name: 'User',
-		role: 'user',
-	},
-]
-
-for (const seed of seeds) {
+for (const seed of seedConfig()) {
 	const existing = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email))
 	if (existing.length > 0) {
 		console.log(`skip ${seed.email} (already exists)`)

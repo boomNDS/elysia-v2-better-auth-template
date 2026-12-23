@@ -1,19 +1,19 @@
 import { expect, it } from 'bun:test'
 
 import { sql } from '../../src/libs/db'
-import { env } from '../../src/libs/env'
+import { config } from '../../src/libs/env'
 import { assertTestDatabase } from '../database-safety'
 
 for (const mode of ['separate', 'embedded'])
 	it(mode +
 		' queues encrypted mail across processes and drains a retried delivery on SIGTERM', async () => {
-		assertTestDatabase(env.TEST_DATABASE_URL, env.DATABASE_URL, env.NODE_ENV)
+		assertTestDatabase(config.TEST_DATABASE_URL, config.DATABASE_URL, config.NODE_ENV)
 		const production = {
 			NODE_ENV: 'production',
 			BETTER_AUTH_URL: 'https://api.example.com',
 			ALLOWED_ORIGINS: 'https://app.example.com',
 			WORKER_MODE: mode,
-			DATABASE_URL: env.TEST_DATABASE_URL,
+			DATABASE_URL: config.TEST_DATABASE_URL,
 			BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
 			RESEND_API_KEY: 'test-only',
 			RESEND_FROM: 'auth@example.com',
@@ -61,8 +61,8 @@ for (const mode of ['separate', 'embedded'])
 				return Response.json({ id: 'accepted' })
 			}
 			if (process.env.WORKER_MODE === 'embedded') {
-				const { env } = await import('./src/libs/env')
-				env.PORT = 0
+				const { config } = await import('./src/libs/env')
+				config.PORT = 0
 				await import('./src/index')
 			} else await import('./src/worker')
 		`,

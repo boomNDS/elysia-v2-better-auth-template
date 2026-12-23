@@ -35,7 +35,7 @@ Compose defaults to 5432 for development and 5433 for disposable tests. See [loc
 
 ## Local queue dashboard
 
-After `bun run db:migrate`, use Node.js 22.12+ and the installed development dependencies. Run `bun run dashboard` and open [127.0.0.1:8082](http://127.0.0.1:8082). The [pg-boss dashboard](https://pgboss.io/dashboard) shows the `auth-email` queue, jobs, schedules and worker instances. Local signups use the log mailer, so an empty queue is expected.
+After `bun run db:migrate`, use Node.js 22.12+ and the installed development dependencies. Run `bun run dashboard` and open [127.0.0.1:8082](http://127.0.0.1:8082) by default. To use a different port, set `DASHBOARD_PORT=18082` in `.env` and restart the dashboard. The [pg-boss dashboard](https://pgboss.io/dashboard) shows the `auth-email` queue, jobs, schedules and worker instances. Local signups use the log mailer, so an empty queue is expected.
 
 The dashboard defaults to the Compose development database on `POSTGRES_PORT` (default 5432). It ignores the API's `DATABASE_URL` to avoid connecting to a deployment accidentally. Set `DASHBOARD_DATABASE_URL` separately to inspect a different local database.
 

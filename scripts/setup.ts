@@ -1,17 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { SQL } from 'bun'
-import { localDatabaseUrl, localPort, postgresPort, postgresTestPort } from '../src/libs/db/url'
+import { setupConfig } from '../src/libs/config'
 
-if (process.env.NODE_ENV && process.env.NODE_ENV !== 'development')
-	throw new Error('Setup is for local development only')
-const pgwebPort = localPort('PGWEB_PORT', 8081)
-if (new Set([postgresPort, postgresTestPort, pgwebPort]).size !== 3)
-	throw new Error('Use distinct ports for POSTGRES_PORT, POSTGRES_TEST_PORT and PGWEB_PORT')
-
-const url = localDatabaseUrl.replace('localhost', '127.0.0.1')
-if (process.env.DATABASE_URL && ![url, localDatabaseUrl].includes(process.env.DATABASE_URL))
-	throw new Error('Setup requires the local Compose database')
+const { DATABASE_URL: url, POSTGRES_PORT: postgresPort } = setupConfig()
 
 function run(cmd: string[], capture = false) {
 	const result = Bun.spawnSync({
@@ -24,7 +16,6 @@ function run(cmd: string[], capture = false) {
 	return result.stdout?.toString().trim()
 }
 
-run([process.execPath, '--no-env-file', 'install', '--frozen-lockfile'])
 const compose = ['docker', 'compose', '--env-file', '/dev/null', '-f', 'docker-compose.yml']
 run([...compose, 'up', '--wait', '-d', 'db'])
 if (run([...compose, 'port', 'db', '5432'], true) !== `127.0.0.1:${postgresPort}`)

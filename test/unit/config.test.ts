@@ -219,8 +219,8 @@ it('sets the SQL pool size and normalizes proxy IPs', () => {
 			'-e',
 			`
  import {sql} from './src/libs/db'
- import {env} from './src/libs/env'
- console.log(JSON.stringify([sql.options.max,env.TRUSTED_PROXY_IPS]))
+ import { config } from './src/libs/env'
+ console.log(JSON.stringify([sql.options.max,config.TRUSTED_PROXY_IPS]))
  await sql.end()
  `,
 		],
@@ -240,8 +240,8 @@ describe('local database ports', () => {
 		runIsolated(
 			[
 				'-e',
-				`import { env } from './src/libs/env'
-				console.log([env.DATABASE_URL, env.TEST_DATABASE_URL].map(u => new URL(u).port).join(','))`,
+				`import { config } from './src/libs/env'
+				console.log([config.DATABASE_URL, config.TEST_DATABASE_URL].map(u => new URL(u).port).join(','))`,
 			],
 			{ NODE_ENV: 'test', ...settings },
 		)
@@ -282,4 +282,70 @@ it('rejects invalid or overlapping Compose ports before setup starts Docker', ()
 		expect(result.exitCode).not.toBe(0)
 		expect(result.stderr.toString()).toMatch(/PGWEB_PORT|distinct ports/)
 	}
+})
+
+describe('shared configuration', () => {
+	const probe = (settings: Record<string, string>) =>
+		runIsolated(
+			[
+				'-e',
+				`import { loadConfig, dashboardConfig } from './src/libs/config'
+				const config = loadConfig()
+				const dashboard = dashboardConfig()
+				console.log(JSON.stringify([config.PORT, config.POSTGRES_PORT, config.POSTGRES_TEST_PORT,
+					config.PGWEB_PORT, dashboard.DASHBOARD_PORT, new URL(dashboard.DASHBOARD_DATABASE_URL).port]))`,
+			],
+			settings,
+		)
+
+	it('uses the local database for the dashboard independently of the API URL', () => {
+		const defaults = probe({})
+		expect(defaults.exitCode).toBe(0)
+		expect(JSON.parse(defaults.stdout.toString())).toEqual([3000, 5432, 5433, 8081, 8082, '5432'])
+		const custom = probe({
+			PORT: '3100',
+			POSTGRES_PORT: '15432',
+			POSTGRES_TEST_PORT: '15433',
+			PGWEB_PORT: '18081',
+			DASHBOARD_PORT: '18082',
+			DATABASE_URL: 'postgres://localhost:1/app',
+		})
+		expect(JSON.parse(custom.stdout.toString())).toEqual([
+			3100,
+			15432,
+			15433,
+			18081,
+			18082,
+			'15432',
+		])
+		const override = probe({ DASHBOARD_DATABASE_URL: 'postgres://localhost:25432/app' })
+		expect(JSON.parse(override.stdout.toString()).at(-1)).toBe('25432')
+	})
+
+	it('rejects invalid dashboard ports and malformed database targets without exposing values', () => {
+		for (const [key, value] of Object.entries({
+			DASHBOARD_PORT: '65536',
+			DASHBOARD_DATABASE_URL: 'https://private.invalid/db',
+			DATABASE_URL: 'postgres://private.invalid',
+			TEST_DATABASE_URL: 'invalid',
+		})) {
+			const result = probe({ [key]: value })
+			expect(result.exitCode).not.toBe(0)
+			expect(result.stderr.toString()).toContain(key)
+			expect(result.stderr.toString()).not.toContain('private.invalid')
+		}
+	})
+})
+
+it('keeps production database tooling independent of API credentials and local port overrides', () => {
+	const result = runIsolated(
+		[
+			'-e',
+			`import { databaseConfig } from './src/libs/config'
+			console.log(databaseConfig().QUEUE_POOL_MAX)`,
+		],
+		{ NODE_ENV: 'production', QUEUE_POOL_MAX: '7', POSTGRES_PORT: 'ignored' },
+	)
+	expect(result.exitCode).toBe(0)
+	expect(result.stdout.toString().trim()).toBe('7')
 })

@@ -5,7 +5,7 @@ export const mailQueue = 'auth-email'
 export function queueClient(
 	connectionString: string,
 	role: 'migration' | 'producer' | 'worker',
-	max = 3,
+	max: number,
 ) {
 	const boss = new PgBoss({
 		connectionString,
@@ -18,8 +18,8 @@ export function queueClient(
 	return boss
 }
 
-export async function migrateQueue(url: string) {
-	const boss = queueClient(url, 'migration')
+export async function migrateQueue(url: string, max: number) {
+	const boss = queueClient(url, 'migration', max)
 	try {
 		await boss.start()
 		await boss.createQueue(mailQueue, {

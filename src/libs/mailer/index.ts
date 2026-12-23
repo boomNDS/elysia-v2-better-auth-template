@@ -1,6 +1,7 @@
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto'
+import { resendConfig } from '../config'
 
-import { env } from '../env'
+import { config } from '../env'
 import { logger } from '../logger'
 import { mailQueue, queueClient } from '../queue'
 
@@ -31,9 +32,7 @@ export const memoryMailer: Mailer = {
 }
 
 function resendMailer(): Mailer {
-	const apiKey = process.env.RESEND_API_KEY?.trim()
-	const from = process.env.RESEND_FROM?.trim()
-	if (!apiKey || !from) throw new Error('RESEND_API_KEY and RESEND_FROM are required in production')
+	const { apiKey, from } = resendConfig()
 
 	return {
 		async send(mail) {
@@ -63,13 +62,13 @@ function resendMailer(): Mailer {
 	}
 }
 
-export const delivery = env.NODE_ENV === 'production' ? resendMailer() : undefined
+export const delivery = config.NODE_ENV === 'production' ? resendMailer() : undefined
 export const producer = delivery
-	? queueClient(env.DATABASE_URL, 'producer', env.QUEUE_POOL_MAX)
+	? queueClient(config.DATABASE_URL, 'producer', config.QUEUE_POOL_MAX)
 	: undefined
 
 // Keep authentication links and recipient addresses out of the job table.
-const key = `auth-email:${env.BETTER_AUTH_SECRET}`
+const key = `${mailQueue}:${config.BETTER_AUTH_SECRET}`
 export type MailJob = { ciphertext: string }
 
 export async function deliverJob(job: MailJob) {
@@ -86,6 +85,6 @@ export const mailer: Mailer = producer
 				if (!id) throw new Error('Failed to enqueue email')
 			},
 		}
-	: env.NODE_ENV === 'test'
+	: config.NODE_ENV === 'test'
 		? memoryMailer
 		: logMailer

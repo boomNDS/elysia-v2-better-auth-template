@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test'
-import { localTestDatabaseUrl } from '../../src/libs/db/url'
+import { config } from '../../src/libs/env'
 
 function probe(trusted: boolean, code: string) {
 	const result = Bun.spawnSync({
@@ -9,8 +9,8 @@ function probe(trusted: boolean, code: string) {
 			'-e',
 			`
   import {app} from './src/app'
-  import {env} from './src/libs/env'
-  env.PORT=0
+  import { config } from './src/libs/env'
+  config.PORT=0
   await import('./src/index')
   const origin='http://127.0.0.1:'+app.server.port
   const send=async (path,ip,body='{}')=>(await fetch(origin+path,{
@@ -25,7 +25,7 @@ function probe(trusted: boolean, code: string) {
 		env: {
 			NODE_ENV: 'production',
 			LOG_LEVEL: 'error',
-			DATABASE_URL: process.env.TEST_DATABASE_URL ?? localTestDatabaseUrl,
+			DATABASE_URL: config.TEST_DATABASE_URL,
 			BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
 			BETTER_AUTH_URL: 'https://api.example.com',
 			ALLOWED_ORIGINS: 'https://app.example.com',

@@ -6,7 +6,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"setup": "bun scripts/setup.ts",
+		"setup": "bun --no-env-file install --frozen-lockfile && bun scripts/setup.ts",
 		"test:unit": "NODE_ENV=test bun test --config=bunfig.unit.toml ./test/unit",
 		"test:integration": "NODE_ENV=test bun test ./test/integration",
 		"test:docker": "bash scripts/smoke.sh",
