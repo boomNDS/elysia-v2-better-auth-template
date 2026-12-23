@@ -1,0 +1,48 @@
+{
+	"name": "elysia-v2-better-auth-template",
+	"private": true,
+	"packageManager": "bun@1.5.0",
+	"version": "1.0.0",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"setup": "bun --no-env-file scripts/setup.ts",
+		"test:unit": "NODE_ENV=test bun test --config=bunfig.unit.toml ./test/unit",
+		"test:integration": "NODE_ENV=test bun test ./test/integration",
+		"test:docker": "bash scripts/smoke.sh",
+		"security:check": "bun audit --audit-level=high",
+		"dev": "bun --hot src/index.ts",
+		"start": "bun src/index.ts",
+		"worker": "bun src/worker.ts",
+		"dashboard": "PGBOSS_DASHBOARD_READ_ONLY=true bun run dashboard:manage",
+		"dashboard:manage": "HOST=127.0.0.1 PORT=8082 DATABASE_URL=${DASHBOARD_DATABASE_URL:-postgres://postgres:postgres@127.0.0.1:5432/app} pg-boss-dashboard",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check . && bun run typecheck",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "bun scripts/migrate.ts",
+		"db:migrate:test": "NODE_ENV=test bun scripts/migrate.ts test",
+		"db:seed": "bun scripts/seed.ts"
+	},
+	"dependencies": {
+		"@elysia/cors": "2.0.0-rc.1",
+		"@elysia/openapi": "2.0.0-rc.1",
+		"better-auth": "1.7.31",
+		"drizzle-orm": "^0.45.4",
+		"elysia": "2.0.0-rc.4",
+		"elysia-rate-limit": "5.1.2",
+		"pg-boss": "12.43.0",
+		"pino": "^10.4.0",
+		"standardwebhooks": "1.4.2",
+		"typebox": "^1.4.7"
+	},
+	"devDependencies": {
+		"auth": "1.7.31",
+		"@biomejs/biome": "^2.6.11",
+		"@elysia/eden": "2.0.0-rc.1",
+		"@pg-boss/dashboard": "2.1.1",
+		"bun-types": "^1.5.0",
+		"drizzle-kit": "^0.31.11",
+		"typescript": "^7.1.2"
+	}
+}

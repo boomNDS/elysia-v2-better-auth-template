@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'bun:test'
+
+import { assertTestDatabase } from '../database-safety'
+
+const productionDefaults = {
+	NODE_ENV: 'production',
+	DATABASE_URL: 'postgres://postgres:postgres@127.0.0.1:1/app',
+	BETTER_AUTH_URL: 'https://api.example.com',
+	ALLOWED_ORIGINS: 'https://app.example.com',
+}
+const production = {
+	...productionDefaults,
+	BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
+}
+
+const runIsolated = (args: string | string[], env: Record<string, string | undefined>) =>
+	Bun.spawnSync({
+		cmd: [process.execPath, '--no-env-file', ...(typeof args === 'string' ? [args] : args)],
+		env: {
+			...(env.NODE_ENV === 'production' ? productionDefaults : {}),
+			PATH: process.env.PATH ?? '',
+			...env,
+		},
+		stdout: 'pipe',
+		stderr: 'pipe',
+	})
+
+describe('configuration safety', () => {
+	it('refuses to seed a production or remote database', () => {
+		for (const [mode, host] of [
+			['production', '127.0.0.1'],
+			['development', 'remote.invalid'],
+		]) {
+			const result = runIsolated('scripts/seed.ts', {
+				NODE_ENV: mode,
+				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
+				DATABASE_URL: `postgres://postgres:postgres@${host}:1/app`,
+			})
+			expect(result.exitCode).not.toBe(0)
+			expect(result.stderr.toString()).toContain('Refusing to seed')
+		}
+	})
+
+	it('requires Resend configuration at production startup', () => {
+		for (const config of [{ RESEND_API_KEY: 'test-only' }, { RESEND_FROM: 'auth@example.com' }]) {
+			const result = runIsolated('src/libs/mailer/index.ts', {
+				NODE_ENV: 'production',
+				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
+				...config,
+			})
+			expect(result.exitCode).not.toBe(0)
+			expect(result.stderr.toString()).toContain('RESEND_')
+		}
+	})
+
+	it('sends through Resend and keeps provider errors and message contents out of logs', () => {
+		const result = runIsolated(
+			[
+				'-e',
+				`
+			import assert from 'node:assert/strict'
+			import { delivery as mailer } from './src/libs/mailer'
+			const mail = { to: 'delivered@resend.dev', subject: 'Reset', text: 'private-link' }
+			const requests = []
+			globalThis.fetch = async (url, options) => {
+				requests.push(new Request(url, options))
+				return requests.length === 1 ? Response.json({ id: 'sent' }) :
+					Response.json({ message: 'private-provider-detail' }, { status: 429 })
+			}
+			await mailer.send(mail)
+			await assert.rejects(mailer.send(mail), /Email delivery failed/)
+			const [first, second] = requests
+			assert.equal(first.url, 'https://api.resend.com/emails')
+			assert.equal(first.method, 'POST')
+			assert.equal(first.headers.get('authorization'), 'Bearer test-only')
+			assert.deepEqual(await first.json(), { ...mail, from: 'auth@example.com' })
+			const key = first.headers.get('idempotency-key')
+			assert.ok(key && key === second.headers.get('idempotency-key'))
+		`,
+			],
+			{
+				NODE_ENV: 'production',
+				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
+				RESEND_API_KEY: 'test-only',
+				RESEND_FROM: 'auth@example.com',
+			},
+		)
+		expect(result.exitCode).toBe(0)
+		const logs = result.stdout.toString() + result.stderr.toString()
+		expect(logs).toContain('email delivery failed')
+		expect(logs).not.toMatch(/private-link|private-provider-detail|test-only|delivered@resend.dev/)
+	})
+
+	it('allows disposable local targets and rejects ambiguous or remote reset targets', () => {
+		const application = 'postgres://postgres:postgres@localhost:5432/app'
+		for (const host of ['localhost', '127.0.0.1', '[::1]', 'db-test']) {
+			expect(() =>
+				assertTestDatabase(
+					`postgres://postgres:postgres@${host}:5433/app_test`,
+					application,
+					'test',
+				),
+			).not.toThrow()
+		}
+		for (const url of [
+			'postgres://postgres:postgres@production.example/app_test',
+			'postgres://postgres:postgres@localhost/app_test?database=app',
+			'postgres://postgres:postgres@localhost/app_test#fragment',
+			'postgres://postgres:postgres@localhost/app',
+			'postgres://postgres:postgres@localhost/%ZZ_test',
+			'https://localhost/app_test',
+			'not-a-url',
+		])
+			expect(() => assertTestDatabase(url, application, 'test')).toThrow(
+				'Refusing test database reset',
+			)
+		expect(() =>
+			assertTestDatabase(
+				'postgres://postgres:postgres@localhost/%61pp_test',
+				'postgres://other:password@127.0.0.1/app_test',
+				'test',
+			),
+		).toThrow('Refusing test database reset')
+	})
+
+	it('rejects missing and development secrets in production', () => {
+		for (const secret of [
+			undefined,
+			'dev-only-insecure-secret-change-me-0000000000',
+			' '.repeat(40),
+			'short',
+		]) {
+			const result = runIsolated('src/libs/env.ts', {
+				NODE_ENV: 'production',
+				...(secret === undefined ? {} : { BETTER_AUTH_SECRET: secret }),
+			})
+			expect(result.exitCode).not.toBe(0)
+			expect(result.stderr.toString()).toContain('BETTER_AUTH_SECRET')
+		}
+	})
+
+	it('accepts an explicit production secret and preserves local defaults', () => {
+		expect(
+			runIsolated('src/libs/env.ts', {
+				NODE_ENV: 'production',
+				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
+			}).exitCode,
+		).toBe(0)
+		expect(runIsolated('src/libs/env.ts', { NODE_ENV: 'development' }).exitCode).toBe(0)
+	})
+
+	it('checks the test migration target before connecting', () => {
+		const result = runIsolated(['scripts/migrate.ts', 'test'], {
+			NODE_ENV: 'test',
+			TEST_DATABASE_URL: 'postgres://postgres:postgres@127.0.0.1:1/app',
+		})
+		expect(result.exitCode).not.toBe(0)
+		expect(result.stderr.toString()).toContain('Refusing test database')
+	})
+
+	it('refuses unsafe test resets before connecting', () => {
+		// Port 1 is deliberately unreachable: no failing regression can touch real data.
+		for (const env of [
+			{
+				NODE_ENV: 'production',
+				TEST_DATABASE_URL: 'postgres://postgres:postgres@127.0.0.1:1/app_test',
+			},
+			{ NODE_ENV: 'test', TEST_DATABASE_URL: 'postgres://postgres:postgres@127.0.0.1:1/app' },
+			{
+				NODE_ENV: 'test',
+				TEST_DATABASE_URL: 'postgres://postgres:postgres@127.0.0.1:1/app_test',
+				DATABASE_URL: 'postgresql://other:password@localhost:1/app_test',
+			},
+		]) {
+			const result = runIsolated('test/setup.ts', env)
+			expect(result.exitCode).not.toBe(0)
+			expect(result.stderr.toString()).toContain('Refusing test database reset')
+		}
+	})
+})
+
+it('rejects missing production settings, invalid origins and invalid runtime bounds', () => {
+	for (const [key, value] of Object.entries({
+		DATABASE_URL: 'sqlite:dev',
+		BETTER_AUTH_URL: 'https://example.com/path',
+		ALLOWED_ORIGINS: 'http://app.example.com',
+		WORKER_MODE: 'other',
+		DB_POOL_MAX: '0',
+		QUEUE_POOL_MAX: '-1',
+		MAX_REQUEST_BODY_BYTES: '1.2',
+		TRUSTED_PROXY_IPS: '*',
+	})) {
+		const result = runIsolated('src/libs/env.ts', { ...production, [key]: value })
+		expect(result.exitCode, key).not.toBe(0)
+		expect(result.stderr.toString()).toContain(key)
+	}
+	for (const key of ['DATABASE_URL', 'BETTER_AUTH_URL', 'ALLOWED_ORIGINS']) {
+		expect(runIsolated('src/libs/env.ts', { ...production, [key]: '' }).exitCode, key).not.toBe(0)
+	}
+})
+it('refuses to set up a non-development environment', () => {
+	const result = runIsolated('scripts/setup.ts', production)
+	expect(result.exitCode).not.toBe(0)
+	expect(result.stderr.toString()).toContain('local development')
+})
+
+it('rejects production migrations with no named database before opening a connection', () => {
+	const result = runIsolated('scripts/migrate.ts', {
+		NODE_ENV: 'production',
+		DATABASE_URL: 'postgres://127.0.0.1:1/',
+	})
+	expect(result.exitCode).not.toBe(0)
+	expect(result.stderr.toString()).toContain('DATABASE_URL must identify')
+})
+
+it('sets the SQL pool size and normalizes proxy IPs', () => {
+	const result = runIsolated(
+		[
+			'-e',
+			`
+ import {sql} from './src/libs/db'
+ import {env} from './src/libs/env'
+ console.log(JSON.stringify([sql.options.max,env.TRUSTED_PROXY_IPS]))
+ await sql.end()
+ `,
+		],
+		{
+			NODE_ENV: 'test',
+			TEST_DATABASE_URL: 'postgres://127.0.0.1:1/app_test',
+			DB_POOL_MAX: '4',
+			TRUSTED_PROXY_IPS: '::ffff:192.0.2.1,2001:0db8::1',
+		},
+	)
+	expect(result.exitCode).toBe(0)
+	expect(JSON.parse(result.stdout.toString())).toEqual([4, ['192.0.2.1', '2001:db8::1']])
+})

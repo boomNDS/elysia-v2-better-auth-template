@@ -1,0 +1,9 @@
+**
+!package.json
+!bun.lock
+!src/
+!src/**
+!scripts/
+!scripts/migrate.ts
+!drizzle/
+!drizzle/**
