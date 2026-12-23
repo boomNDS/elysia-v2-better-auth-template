@@ -17,7 +17,7 @@ if (env.NODE_ENV === 'production')
 export const securityHeaders = new Elysia({ name: 'security-headers' }).onRequest(
 	({ set, request }) => {
 		Object.assign(set.headers, headers)
-		if (new URL(request.url).pathname === '/openapi') {
+		if (new URL(request.url).pathname === '/docs') {
 			set.headers['content-security-policy'] = [
 				"default-src 'none'",
 				// Hash permits only Scalar's whitespace-only configuration script.

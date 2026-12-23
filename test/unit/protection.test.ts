@@ -75,7 +75,7 @@ describe('cors', () => {
 
 describe('openapi', () => {
 	it('serves the spec with protected routes documented', async () => {
-		const response = await app.handle(new Request('http://localhost/openapi/json'))
+		const response = await app.handle(new Request('http://localhost/openapi.json'))
 		expect(response.status).toBe(200)
 
 		const spec = (await response.json()) as Record<string, any>
@@ -86,7 +86,9 @@ describe('openapi', () => {
 	})
 
 	it('serves the docs UI', async () => {
-		const response = await app.handle(new Request('http://localhost/openapi'))
+		const response = await app.handle(new Request('http://localhost/docs'))
 		expect(response.status).toBe(200)
+		expect(response.headers.get('content-type')).toContain('text/html')
+		expect(await response.text()).toContain('openapi.json')
 	})
 })

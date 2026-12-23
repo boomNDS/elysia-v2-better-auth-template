@@ -13,7 +13,7 @@ bun run setup
 bun run dev
 ```
 
-Open [API docs](http://localhost:3000/openapi) or check [database readiness](http://localhost:3000/ready).
+Open [API docs](http://localhost:3000/docs) or check [database readiness](http://localhost:3000/ready).
 
 Setup installs dependencies, starts PostgreSQL on `127.0.0.1:5432` and applies migrations. It creates a local auth secret only when `.env` is absent. For another database, follow [custom setup](docs/DEVELOPMENT.md#databases).
 
@@ -57,8 +57,8 @@ To test signup instead, register with a new email and follow the verification li
 | GET    | `/api/v1/audit-events`    | Admin only, list audit events                            |
 | GET    | `/health`                 | Public process liveness                                  |
 | GET    | `/ready`                  | Database readiness (503 when unavailable)                |
-| GET    | `/openapi`                | Scalar documentation UI                                  |
-| GET    | `/openapi/json`           | Application OpenAPI specification                        |
+| GET    | `/docs`                   | Scalar documentation UI                                  |
+| GET    | `/openapi.json`           | Application OpenAPI specification                        |
 
 List endpoints accept `page` and `pageSize` (defaults 1 and 20, maximum page size 100). Use an [idempotency key](docs/DEVELOPMENT.md#retrying-a-role-change) when retrying a role change.
 

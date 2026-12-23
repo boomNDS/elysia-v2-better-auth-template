@@ -1,6 +1,6 @@
 import { app } from '../src/app'
 
-const response = await app.handle(new Request('http://localhost/openapi/json'))
+const response = await app.handle(new Request('http://localhost/openapi.json'))
 if (!response.ok) throw new Error(`spec request failed: ${response.status}`)
 
 const spec = await response.json()

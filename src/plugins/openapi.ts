@@ -3,15 +3,12 @@ import type { Elysia } from 'elysia'
 
 import { name, version } from '../../package.json'
 
+const specPath = '/openapi.json'
+
 export const openApi = () => (app: Elysia) =>
 	app
 		.onAfterHandle(({ path, responseValue: response }) => {
-			if (
-				path !== '/openapi/json' ||
-				!response ||
-				typeof response !== 'object' ||
-				!('paths' in response)
-			)
+			if (path !== specPath || !response || typeof response !== 'object' || !('paths' in response))
 				return
 			// @elysia/openapi rc.1 replaces detail.responses when a response schema exists.
 			// Restore the declared error media types/examples without replacing success schemas.
@@ -28,6 +25,8 @@ export const openApi = () => (app: Elysia) =>
 		})
 		.use(
 			openapi({
+				path: '/docs',
+				specPath,
 				documentation: {
 					info: {
 						title: name,

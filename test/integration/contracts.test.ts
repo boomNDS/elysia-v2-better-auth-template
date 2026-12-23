@@ -19,7 +19,7 @@ const api = new Elysia()
 
 describe('public API contracts', () => {
 	it('publishes success schemas for every application endpoint', async () => {
-		const response = await api.handle(new Request('http://localhost/openapi/json'))
+		const response = await api.handle(new Request('http://localhost/openapi.json'))
 		const spec = (await response.json()) as {
 			paths: Record<
 				string,

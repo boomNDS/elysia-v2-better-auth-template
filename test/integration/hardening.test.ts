@@ -125,7 +125,7 @@ describe('hardening', () => {
 			.use(securityHeaders)
 			.use(openApi())
 			.get('/health', () => 'ok')
-		const response = await docs.handle(new Request('http://localhost/openapi'))
+		const response = await docs.handle(new Request('http://localhost/docs'))
 		const policy = response.headers.get('content-security-policy')!
 		expect(policy).toContain('script-src')
 		expect(policy).toContain('https://cdn.jsdelivr.net')
@@ -136,7 +136,7 @@ describe('hardening', () => {
 			const hash = new Bun.CryptoHasher('sha256').update(script[1]).digest('base64')
 			expect(policy).toContain(`'sha256-${hash}'`)
 		}
-		for (const path of ['/health', '/openapi/json', '/openapi/other']) {
+		for (const path of ['/health', '/openapi.json', '/docs/other', '/openapi']) {
 			const apiResponse = await docs.handle(new Request(`http://localhost${path}`))
 			expect(apiResponse.headers.get('content-security-policy')).toBe(
 				"default-src 'none'; frame-ancestors 'none'",

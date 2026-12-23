@@ -15,7 +15,7 @@ Test logic in isolation, transactions and migrations with PostgreSQL, and auth a
 - Keep Elysia 2 signatures: route options before handlers, chained return types for Eden, and `responseValue` in after-handle hooks. Check installed types when guidance disagrees. Do not upgrade dependencies as a side effect.
 - `app.ts` composes and `index.ts` listens. Features use `routes/<feature>/{index,model,service}.ts`. HTTP behavior belongs in `plugins/` and shared code belongs in `libs/`.
 - Declare request and success-response schemas. Select public fields explicitly and serialize audit dates as ISO strings. Preserve `HTTPError.id` application errors and Better Auth's own response contract.
-- Keep the tested OpenAPI RC compatibility fix until an upgrade proves it unnecessary. Keep docs policy exceptions scoped to `/openapi`.
+- Keep the tested OpenAPI RC compatibility fix until an upgrade proves it unnecessary. Keep docs policy exceptions scoped to `/docs`.
 
 ## Safety rules
 
