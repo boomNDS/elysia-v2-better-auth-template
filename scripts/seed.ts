@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm'
 
-import { seedConfig } from '../src/libs/config'
+import { NodeEnv, seedConfig } from '../src/libs/config'
 import { db, sql } from '../src/libs/db'
 import { user } from '../src/libs/db/table'
 import { config } from '../src/libs/env'
 
 if (
-	config.NODE_ENV !== 'development' ||
+	config.NODE_ENV !== NodeEnv.DEVELOPMENT ||
 	!['localhost', '127.0.0.1', '[::1]', 'db'].includes(new URL(config.DATABASE_URL).hostname)
 ) {
 	throw new Error('Refusing to seed outside a local development database')

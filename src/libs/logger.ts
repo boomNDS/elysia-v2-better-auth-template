@@ -1,11 +1,11 @@
 import { pino } from 'pino'
-
 import { name } from '../../package.json'
+import { NodeEnv } from './config'
 import { config } from './env'
 
 export const logger = pino({
 	name,
-	level: config.NODE_ENV === 'test' ? 'silent' : config.LOG_LEVEL,
+	level: config.NODE_ENV === NodeEnv.TEST ? 'silent' : config.LOG_LEVEL,
 	redact: {
 		paths: [
 			'req.headers.authorization',

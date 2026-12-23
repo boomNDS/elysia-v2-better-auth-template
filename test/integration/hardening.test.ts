@@ -203,6 +203,7 @@ it('deduplicates concurrent role changes per actor and rejects conflicting reuse
 			}),
 		)
 	const key = crypto.randomUUID()
+	expect((await change('owner', key)).status).toBe(422)
 	const responses = await Promise.all([change('admin', key), change('admin', key)])
 	expect(responses.map((r) => r.status)).toEqual([200, 200])
 	expect(await db.select().from(auditEvents).where(eq(auditEvents.entityId, id))).toHaveLength(1)

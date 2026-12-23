@@ -185,6 +185,7 @@ it('rejects missing production settings, invalid origins and invalid runtime bou
 		BETTER_AUTH_URL: 'https://example.com/path',
 		ALLOWED_ORIGINS: 'http://app.example.com',
 		WORKER_MODE: 'other',
+		LOG_LEVEL: 'verbose',
 		DB_POOL_MAX: '0',
 		QUEUE_POOL_MAX: '-1',
 		MAX_REQUEST_BODY_BYTES: '1.2',

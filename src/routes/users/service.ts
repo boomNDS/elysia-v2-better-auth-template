@@ -1,4 +1,5 @@
 import { asc, eq } from 'drizzle-orm'
+import { AuditEntityType } from '../../libs/audit/entity-type'
 
 import { recordAuditEvent } from '../../libs/audit/service'
 import { db } from '../../libs/db'
@@ -15,6 +16,8 @@ export async function listUsers({ page = 1, pageSize = 20 }: ListUsersQuery) {
 		.offset((page - 1) * pageSize)
 }
 
+const setRoleAction = 'user.set-role'
+
 export async function setUserRole(
 	actor: { id: string },
 	targetUserId: string,
@@ -23,7 +26,7 @@ export async function setUserRole(
 ) {
 	const idempotencyHash = key
 		? new Bun.CryptoHasher('sha256')
-				.update(JSON.stringify(['user.set-role', actor.id, key]))
+				.update(JSON.stringify([setRoleAction, actor.id, key]))
 				.digest('hex')
 		: undefined
 	return db.transaction(async (tx) => {
@@ -38,8 +41,8 @@ export async function setUserRole(
 			{
 				actorId: actor.id,
 				idempotencyHash,
-				action: 'user.set-role',
-				entityType: 'user',
+				action: setRoleAction,
+				entityType: AuditEntityType.USER,
 				entityId: targetUserId,
 				metadata: { from: target.role, to: role },
 			},

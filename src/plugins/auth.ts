@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
-
 import { auth } from '../libs/auth/better-auth'
+import { Role } from '../libs/auth/role'
 import { ForbiddenError, UnauthorizedError } from '../libs/errors'
 import { clientAddress } from './client-address'
 
@@ -28,5 +28,5 @@ export const requireUser = ({ currentUser }: GuardContext) => {
 
 export const requireAdmin = ({ currentUser }: GuardContext) => {
 	if (!currentUser) return new UnauthorizedError('authentication required')
-	if (currentUser.role !== 'admin') return new ForbiddenError('admin role required')
+	if (currentUser.role !== Role.ADMIN) return new ForbiddenError('admin role required')
 }

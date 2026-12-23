@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { eq } from 'drizzle-orm'
-
 import { app } from '../../src/app'
+import { AuditEntityType } from '../../src/libs/audit/entity-type'
 import { db } from '../../src/libs/db'
 import { auditEvents, user as userTable } from '../../src/libs/db/table'
 import { sentMails } from '../../src/libs/mailer'
@@ -107,7 +107,7 @@ it('rejects audit writes without an explicit transaction', async () => {
 	const write = recordAuditEvent({
 		actorId: null,
 		action: 'test',
-		entityType: 'test',
+		entityType: AuditEntityType.USER,
 		entityId: 'missing-transaction',
 	})
 	await expect(write).rejects.toThrow()

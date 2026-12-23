@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { Elysia } from 'elysia'
+import { AuditEntityType } from '../../src/libs/audit/entity-type'
 
 import { db } from '../../src/libs/db'
 import { auditEvents } from '../../src/libs/db/table'
@@ -60,7 +61,7 @@ describe('public API contracts', () => {
 				id,
 				actorId: null,
 				action: 'test',
-				entityType: 'test',
+				entityType: AuditEntityType.USER,
 				entityId: 'test',
 				metadata: { count: 2, nested: { enabled: true } },
 				createdAt: new Date('2100-01-01T00:00:00.000Z'),

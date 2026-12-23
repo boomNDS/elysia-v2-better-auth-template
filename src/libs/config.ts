@@ -1,6 +1,15 @@
 import { Type } from 'typebox'
 import { Value } from 'typebox/value'
+import { Role } from './auth/role'
 import { normalizeIp } from './ip'
+
+export const NodeEnv = {
+	DEVELOPMENT: 'development',
+	TEST: 'test',
+	PRODUCTION: 'production',
+} as const
+export const WorkerMode = { SEPARATE: 'separate', EMBEDDED: 'embedded' } as const
+export const LogLevel = { DEBUG: 'debug', INFO: 'info', WARN: 'warn', ERROR: 'error' } as const
 
 const source = process.env
 const Port = Type.Integer({ minimum: 1, maximum: 65535 })
@@ -8,7 +17,7 @@ const PoolSize = Type.Integer({ minimum: 1, maximum: 100 })
 
 function readPort(name: string, fallback: number) {
 	if (
-		source.NODE_ENV === 'production' &&
+		source.NODE_ENV === NodeEnv.PRODUCTION &&
 		['POSTGRES_PORT', 'POSTGRES_TEST_PORT', 'PGWEB_PORT'].includes(name)
 	)
 		return fallback
@@ -39,7 +48,7 @@ const pgwebPort = () => readPort('PGWEB_PORT', 8081)
 const localUrl = (port: number) => `postgres://postgres:postgres@localhost:${port}/app`
 
 export function setupConfig() {
-	if (source.NODE_ENV && source.NODE_ENV !== 'development')
+	if (source.NODE_ENV && source.NODE_ENV !== NodeEnv.DEVELOPMENT)
 		throw new Error('Setup is for local development only')
 	const port = postgresPort()
 	if (new Set([port, testPort(), pgwebPort()]).size !== 3)
@@ -62,7 +71,7 @@ export function dashboardConfig() {
 }
 
 export function databaseConfig() {
-	const production = source.NODE_ENV === 'production'
+	const production = source.NODE_ENV === NodeEnv.PRODUCTION
 	const port = postgresPort()
 	const test = testPort()
 	const max = Number(source.QUEUE_POOL_MAX ?? 3)
@@ -89,13 +98,13 @@ export function seedConfig() {
 			email: source.SEED_ADMIN_EMAIL ?? 'admin@example.com',
 			password: source.SEED_ADMIN_PASSWORD ?? 'admin-password-change-me',
 			name: 'Admin',
-			role: 'admin',
+			role: Role.ADMIN,
 		},
 		{
 			email: source.SEED_USER_EMAIL ?? 'user@example.com',
 			password: source.SEED_USER_PASSWORD ?? 'user-password-change-me',
 			name: 'User',
-			role: 'user',
+			role: Role.USER,
 		},
 	] as const
 }
@@ -108,22 +117,13 @@ export function resendConfig() {
 }
 
 const AppSchema = Type.Object({
-	NODE_ENV: Type.Union([
-		Type.Literal('development'),
-		Type.Literal('test'),
-		Type.Literal('production'),
-	]),
-	WORKER_MODE: Type.Union([Type.Literal('embedded'), Type.Literal('separate')]),
+	NODE_ENV: Type.Enum(NodeEnv),
+	WORKER_MODE: Type.Enum(WorkerMode),
 	DB_POOL_MAX: PoolSize,
 	MAX_REQUEST_BODY_BYTES: Type.Integer({ minimum: 1, maximum: 2147483647 }),
 	TRUSTED_PROXY_IPS: Type.Array(Type.String()),
 	PORT: Port,
-	LOG_LEVEL: Type.Union([
-		Type.Literal('debug'),
-		Type.Literal('info'),
-		Type.Literal('warn'),
-		Type.Literal('error'),
-	]),
+	LOG_LEVEL: Type.Enum(LogLevel),
 	BETTER_AUTH_SECRET: Type.String({ minLength: 32 }),
 	BETTER_AUTH_URL: Type.String(),
 	ALLOWED_ORIGINS: Type.Array(Type.String(), { minItems: 1 }),
@@ -150,7 +150,7 @@ export function loadConfig() {
 	const configuredSecret = source.BETTER_AUTH_SECRET
 
 	if (
-		source.NODE_ENV === 'production' &&
+		source.NODE_ENV === NodeEnv.PRODUCTION &&
 		(!configuredSecret ||
 			configuredSecret.trim().length < 32 ||
 			configuredSecret.trim() === developmentSecret)
@@ -160,7 +160,7 @@ export function loadConfig() {
 		)
 	}
 
-	if (source.NODE_ENV === 'production') {
+	if (source.NODE_ENV === NodeEnv.PRODUCTION) {
 		requireOrigin('BETTER_AUTH_URL', source.BETTER_AUTH_URL)
 		for (const origin of (source.ALLOWED_ORIGINS ?? '').split(','))
 			requireOrigin('ALLOWED_ORIGINS', origin.trim())
@@ -170,15 +170,15 @@ export function loadConfig() {
 	const raw = {
 		...databaseConfig(),
 		PGWEB_PORT: pgwebPort(),
-		WORKER_MODE: source.WORKER_MODE ?? 'separate',
+		WORKER_MODE: source.WORKER_MODE ?? WorkerMode.SEPARATE,
 		DB_POOL_MAX: Number(source.DB_POOL_MAX ?? 10),
 		MAX_REQUEST_BODY_BYTES: Number(source.MAX_REQUEST_BODY_BYTES ?? 1048576),
 		TRUSTED_PROXY_IPS: source.TRUSTED_PROXY_IPS?.trim()
 			? source.TRUSTED_PROXY_IPS.split(',').map((ip) => normalizeIp(ip.trim()))
 			: [],
-		NODE_ENV: source.NODE_ENV ?? 'development',
+		NODE_ENV: source.NODE_ENV ?? NodeEnv.DEVELOPMENT,
 		PORT: port,
-		LOG_LEVEL: source.LOG_LEVEL ?? 'info',
+		LOG_LEVEL: source.LOG_LEVEL ?? LogLevel.INFO,
 		BETTER_AUTH_SECRET: configuredSecret ?? developmentSecret,
 		BETTER_AUTH_URL: source.BETTER_AUTH_URL ?? `http://localhost:${port}`,
 		ALLOWED_ORIGINS: (source.ALLOWED_ORIGINS ?? 'http://localhost:3000')

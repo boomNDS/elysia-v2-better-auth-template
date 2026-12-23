@@ -1,10 +1,12 @@
+import { NodeEnv } from './config'
 import { config } from './env'
 import { logger } from './logger'
 import { deliverJob, type MailJob } from './mailer'
 import { mailQueue, queueClient } from './queue'
 
 export async function startWorker() {
-	if (config.NODE_ENV !== 'production') throw new Error('Mail worker requires NODE_ENV=production')
+	if (config.NODE_ENV !== NodeEnv.PRODUCTION)
+		throw new Error('Mail worker requires NODE_ENV=production')
 
 	const worker = queueClient(config.DATABASE_URL, 'worker', config.QUEUE_POOL_MAX)
 	await worker.start()

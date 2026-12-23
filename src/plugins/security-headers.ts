@@ -1,4 +1,5 @@
 import { Elysia } from 'elysia'
+import { NodeEnv } from '../libs/config'
 
 import { config } from '../libs/env'
 
@@ -11,7 +12,7 @@ const headers: Record<string, string> = {
 	'cross-origin-opener-policy': 'same-origin',
 }
 
-if (config.NODE_ENV === 'production')
+if (config.NODE_ENV === NodeEnv.PRODUCTION)
 	headers['strict-transport-security'] = 'max-age=63072000; includeSubDomains'
 
 export const securityHeaders = new Elysia({ name: 'security-headers' }).onRequest(

@@ -1,10 +1,11 @@
 import type { db } from '../db'
 import { auditEvents } from '../db/table'
+import type { AuditEntityType } from './entity-type'
 
 export type AuditEventInput = {
 	actorId: string | null
 	action: string
-	entityType: string
+	entityType: AuditEntityType
 	entityId: string
 	idempotencyHash?: string
 	metadata?: Record<string, unknown>

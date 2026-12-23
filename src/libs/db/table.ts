@@ -1,4 +1,5 @@
 import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import type { AuditEntityType } from '../audit/entity-type'
 
 export * from './auth-schema'
 
@@ -9,7 +10,7 @@ export const auditEvents = pgTable(
 		idempotencyHash: text('idempotency_hash').unique(),
 		actorId: text('actor_id'),
 		action: text('action').notNull(),
-		entityType: text('entity_type').notNull(),
+		entityType: text('entity_type').$type<AuditEntityType>().notNull(),
 		entityId: text('entity_id').notNull(),
 		metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

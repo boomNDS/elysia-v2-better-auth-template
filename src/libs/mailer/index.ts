@@ -1,5 +1,5 @@
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto'
-import { resendConfig } from '../config'
+import { NodeEnv, resendConfig } from '../config'
 
 import { config } from '../env'
 import { logger } from '../logger'
@@ -62,7 +62,7 @@ function resendMailer(): Mailer {
 	}
 }
 
-export const delivery = config.NODE_ENV === 'production' ? resendMailer() : undefined
+export const delivery = config.NODE_ENV === NodeEnv.PRODUCTION ? resendMailer() : undefined
 export const producer = delivery
 	? queueClient(config.DATABASE_URL, 'producer', config.QUEUE_POOL_MAX)
 	: undefined
@@ -85,6 +85,6 @@ export const mailer: Mailer = producer
 				if (!id) throw new Error('Failed to enqueue email')
 			},
 		}
-	: config.NODE_ENV === 'test'
+	: config.NODE_ENV === NodeEnv.TEST
 		? memoryMailer
 		: logMailer

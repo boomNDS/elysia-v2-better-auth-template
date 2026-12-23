@@ -1,5 +1,6 @@
 import { t, type UnwrapSchema } from 'elysia'
 import { type Static, Type } from 'typebox'
+import { Role } from '../../libs/auth/role'
 
 import { paginationQuery } from '../../libs/pagination'
 
@@ -11,7 +12,7 @@ export const setRoleParams = Type.Object({
 })
 
 export const setRoleBody = Type.Object({
-	role: Type.Union([Type.Literal('admin'), Type.Literal('user')]),
+	role: Type.Enum(Role),
 })
 
 export type SetRoleBody = Static<typeof setRoleBody>

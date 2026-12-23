@@ -10,6 +10,12 @@ Start with the [official feature walkthrough](https://next.elysiajs.com/essentia
 - **Protected endpoint** - Follow `GET /api/v1/users` from the [route and admin guard](../src/routes/users/index.ts) through the [query and response schemas](../src/routes/users/model.ts) to the [paginated query](../src/routes/users/service.ts). The service receives validated data and has no HTTP context.
 - **Authentication** - The [auth plugin](../src/plugins/auth.ts) mounts the [Better Auth handler](https://next.elysiajs.com/integrations/better-auth/) and provides session guards for application routes.
 
+## Roles and audit events
+
+Use [Role](../src/libs/auth/role.ts) for permissions and role changes. If you regenerate the Better Auth schema, retain `.$type<Role>()` on the nullable role column. Add new audit targets to [AuditEntityType](../src/libs/audit/entity-type.ts) before writing events. For example, `AuditEntityType.USER` identifies the affected user even when the actor is an admin.
+
+Both columns remain PostgreSQL text. TypeScript checks application writes, and TypeBox validates role changes over HTTP. Audit responses keep the original strings so historical events remain readable.
+
 ## API reference
 
 See the [endpoint table](../README.md#api-endpoints) or export the application specification with `bun scripts/export-openapi.ts`.

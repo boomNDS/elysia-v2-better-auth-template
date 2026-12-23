@@ -1,5 +1,6 @@
 import { createAccessControl } from 'better-auth/plugins/access'
 import { adminAc, defaultStatements } from 'better-auth/plugins/admin/access'
+import { Role } from './role'
 
 const statement = {
 	...defaultStatements,
@@ -15,4 +16,4 @@ export const admin = ac.newRole({
 	audit: ['read'],
 })
 
-export const roles = { user, admin } as const
+export const roles = { [Role.USER]: user, [Role.ADMIN]: admin } as const
