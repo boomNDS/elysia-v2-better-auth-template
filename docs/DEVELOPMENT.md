@@ -12,22 +12,7 @@ Start with the [official feature walkthrough](https://next.elysiajs.com/essentia
 
 ## API reference
 
-Open [Scalar](http://localhost:3000/openapi) or export the application specification with `bun scripts/export-openapi.ts`. Better Auth handles sessions under `/api/auth`. Browser clients need `credentials: 'include'` and an exact origin in `ALLOWED_ORIGINS`.
-
-| Method | Path                      | Access / purpose                                     |
-| ------ | ------------------------- | ---------------------------------------------------- |
-| POST   | `/api/auth/sign-up/email` | Register with `name`, `email`, and `password`        |
-| POST   | `/api/auth/sign-in/email` | Sign in with `email` and `password`                  |
-| POST   | `/api/auth/sign-out`      | End a session                                        |
-| GET    | `/api/auth/get-session`   | Read the current session                             |
-| GET    | `/api/v1/me`              | Signed-in user                                       |
-| GET    | `/api/v1/users`           | Admin; list users                                    |
-| PATCH  | `/api/v1/users/:id/role`  | Admin; body: `{"role":"admin"}` or `{"role":"user"}` |
-| GET    | `/api/v1/audit-events`    | Admin; list audit events                             |
-| GET    | `/health`                 | Public process liveness                              |
-| GET    | `/ready`                  | Public database connectivity; 503 when unavailable   |
-| GET    | `/openapi`                | Scalar documentation UI                              |
-| GET    | `/openapi/json`           | Application OpenAPI specification                    |
+See the [endpoint table](../README.md#api-endpoints) or export the application specification with `bun scripts/export-openapi.ts`.
 
 Both list endpoints accept integer `page` (1–1,000,000) and `pageSize` (1–100), defaulting to 1 and 20. Audit events use descending `(createdAt, id)` ordering and ISO timestamps. Offset pagination can shift as records change.
 
@@ -65,6 +50,6 @@ These helpers register no public routes and require no configuration until used.
 
 ## Testing and CI
 
-Run [the local checks](../README.md#commands-and-tests) before opening a pull request. See [project conventions](../AGENTS.md) and [agent setup](AGENT-SKILLS.md).
+Run [the local checks](../README.md#commands-and-tests) before opening a pull request. See [project conventions](../AGENTS.md).
 
 Use `bun run test:unit` to skip the database preload. Even a filtered plain `bun test` loads the reset script. CI runs both suites separately, starts the production image with an embedded worker and checks migrations, health, readiness and unauthenticated access. On pull requests, main pushes and Mondays, CI also runs [Bun audit](https://bun.com/docs/pm/cli/audit) on the lockfile including development tools. Run `bun audit` for all severities or `bun audit --prod` for runtime dependencies. [Dependabot](../.github/dependabot.yml) checks Bun, Docker and GitHub Actions weekly on GitHub. Review release candidates, migration compatibility and the Bun pins before merging updates.

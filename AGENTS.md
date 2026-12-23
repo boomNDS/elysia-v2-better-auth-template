@@ -1,8 +1,8 @@
 # Working on this template
 
-Read [README](README.md) for commands and [DESIGN](DESIGN.md) for architecture. Check `package.json` and `bun.lock` for versions. Use the [glossary](GLOSSARY.md) and see [audit history](docs/AUDIT.md) for past fixes.
+Read [README](README.md) for commands and [DESIGN](DESIGN.md) for architecture. Check `package.json` and `bun.lock` for versions.
 
-Keep changes small. Reuse existing patterns and preserve validation, authorization and data safeguards. Use Ponytail for implementation, `elysiajs` for framework work and Superpowers for TDD, debugging and verification. Follow [skill guidance](docs/AGENT-SKILLS.md). If a skill is missing, say so and follow these rules. Clarify unsettled requirements once.
+Keep changes small. Reuse existing patterns and preserve validation, authorization and data safeguards. Use Ponytail for implementation, `elysiajs` for framework work and Superpowers for TDD, debugging and verification. If a skill is missing, say so and follow these rules. Clarify unsettled requirements once.
 
 ## Testing
 

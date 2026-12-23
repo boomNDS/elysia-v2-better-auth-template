@@ -17,29 +17,96 @@ Open [API docs](http://localhost:3000/openapi) or check [database readiness](htt
 
 Setup installs dependencies, starts PostgreSQL on `127.0.0.1:5432` and applies migrations. It creates a local auth secret only when `.env` is absent. For another database, follow [custom setup](docs/DEVELOPMENT.md#databases).
 
+## Features and stack
+
+| Tools                      | What you get                                                                |
+| -------------------------- | --------------------------------------------------------------------------- |
+| Bun, Elysia 2 RC, TypeBox  | TypeScript routes, validated requests and OpenAPI docs                      |
+| Better Auth                | Email verification, password resets, cookie sessions and admin roles        |
+| PostgreSQL 18, Drizzle ORM | Migrations, paginated lists and transactional audit events for role changes |
+| pg-boss, Resend            | Encrypted email jobs with retries and separate or embedded workers          |
+| Pino, Elysia plugins       | Structured logs, request IDs, CORS, security headers and per-IP rate limits |
+
+## Authentication
+
+For a quick local test, leave the server running and open a second terminal. Seed the verified development accounts, sign in and pass the session cookie directly to the next request.
+
+```sh
+bun run db:seed
+curl -fsS -c - -o /dev/null http://localhost:3000/api/auth/sign-in/email \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","password":"user-password-change-me"}' |
+  curl -fsS -b - http://localhost:3000/api/v1/me
+```
+
+Expect a user object with the role `user`. For admin routes, use `admin@example.com` and `admin-password-change-me`. These defaults are for local development only. Seeding skips existing emails.
+
+To test signup instead, register with a new email and follow the verification link in the development server logs. Browser clients must send `credentials: 'include'` and use an origin listed in `ALLOWED_ORIGINS`.
+
+## API endpoints
+
+| Method | Path                      | Access / purpose                                         |
+| ------ | ------------------------- | -------------------------------------------------------- |
+| POST   | `/api/auth/sign-up/email` | Register with `name`, `email`, and `password`            |
+| POST   | `/api/auth/sign-in/email` | Sign in with `email` and `password`                      |
+| POST   | `/api/auth/sign-out`      | End a session                                            |
+| GET    | `/api/auth/get-session`   | Read the current session                                 |
+| GET    | `/api/v1/me`              | Signed-in user                                           |
+| GET    | `/api/v1/users`           | Admin only, list users                                   |
+| PATCH  | `/api/v1/users/:id/role`  | Admin only, send `{"role":"admin"}` or `{"role":"user"}` |
+| GET    | `/api/v1/audit-events`    | Admin only, list audit events                            |
+| GET    | `/health`                 | Public process liveness                                  |
+| GET    | `/ready`                  | Database readiness (503 when unavailable)                |
+| GET    | `/openapi`                | Scalar documentation UI                                  |
+| GET    | `/openapi/json`           | Application OpenAPI specification                        |
+
+List endpoints accept `page` and `pageSize` (defaults 1 and 20, maximum page size 100). Use an [idempotency key](docs/DEVELOPMENT.md#retrying-a-role-change) when retrying a role change.
+
+## Configuration
+
+Local setup works with the defaults. Override them in `.env` as needed and keep it out of Git.
+
+| Variable             | Local default                                     |
+| -------------------- | ------------------------------------------------- |
+| `PORT`               | `3000`                                            |
+| `DATABASE_URL`       | `postgres://postgres:postgres@localhost:5432/app` |
+| `BETTER_AUTH_SECRET` | Generated on first setup if `.env` is absent      |
+| `BETTER_AUTH_URL`    | `http://localhost:<PORT>`                         |
+| `ALLOWED_ORIGINS`    | `http://localhost:3000` regardless of port        |
+
 ## Start a new project
 
-- Point the CI badge and its link at your repository.
-- Update `name` and `version` in `package.json` and match the root workspace name in `bun.lock`. Use a separate database and secret for each project.
-- Run `bun run db:seed` for [verified local accounts](docs/CONFIGURATION.md#local-tools), or sign up and follow the verification link in the development logs.
-- Use the [route examples](docs/DEVELOPMENT.md#add-a-route) to add your first endpoint.
+Update `name` and `version` in `package.json`, match the root workspace name in `bun.lock` and point the CI badge at your repository. Use a separate database and secret for each project.
 
-## Features
+```text
+src/
+  app.ts       Registers plugins and routes
+  index.ts     Starts the HTTP server and handles shutdown
+  worker.ts    Runs the standalone email worker
+  routes/      Feature modules for users, audit events and health checks
+  plugins/     Auth guards, logging, rate limits and OpenAPI
+  libs/        Shared auth, database, mail and queue code
+drizzle/       SQL migrations and snapshots
+scripts/       Setup, migrations, seeding and OpenAPI export
+test/          Unit and integration suites
+```
 
-- Email verification, password resets, cookie sessions and admin roles
-- Paginated user lists and audited role changes with optional idempotency keys
-- CORS, security headers, per-IP rate limits and structured request logs
-- Production email through pg-boss and Resend, with separate or embedded workers
-- Docker deployment, health checks and graceful shutdown
+For your first endpoint, copy the [health route](src/routes/meta/index.ts) pattern into `src/routes/<feature>/index.ts`. Define request and response schemas in `model.ts`, put business logic in `service.ts` as needed and register the route with `.use()` in [src/app.ts](src/app.ts). See [users](src/routes/users/index.ts) for session and admin guards.
 
 ## Commands and tests
 
-| Command                  | Purpose                                                  |
-| ------------------------ | -------------------------------------------------------- |
-| `bun run check`          | Check formatting, lint and TypeScript                    |
-| `bun run test:unit`      | Run tests without Docker                                 |
-| `bun run test:docker`    | Smoke test the production image with isolated PostgreSQL |
-| `bun run security:check` | Check for high or critical dependency advisories         |
+| Command                  | Purpose                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `bun run dev`            | Start the API with hot reload                                                       |
+| `bun run db:generate`    | Generate migrations after a schema change                                           |
+| `bun run db:migrate`     | Apply reviewed migrations to the configured database                                |
+| `bun run dashboard`      | Inspect local queues at [127.0.0.1:8082](http://127.0.0.1:8082) with Node.js 22.12+ |
+| `bun run start`          | Start the API without hot reload                                                    |
+| `bun run worker`         | Run the production email worker separately                                          |
+| `bun run check`          | Check formatting, lint and TypeScript                                               |
+| `bun run test:unit`      | Run tests without Docker                                                            |
+| `bun run test:docker`    | Smoke test the production image with isolated PostgreSQL                            |
+| `bun run security:check` | Check for high or critical dependency advisories                                    |
 
 **Use only a disposable test database.** Integration tests and plain `bun test` drop the `public`, `drizzle` and `pgboss` schemas, even for filtered runs. Check [the test database settings](docs/CONFIGURATION.md#local-tools) first.
 
@@ -48,11 +115,16 @@ docker compose up --wait -d db-test
 bun run test:integration
 ```
 
-## Documentation
+## Docker deployment
 
-- [Development](docs/DEVELOPMENT.md) · Routes, endpoints, migrations and queue dashboard
-- [Configuration](docs/CONFIGURATION.md) · Environment variables and defaults
-- [Deployment](docs/DEPLOYMENT.md) · Production setup, workers and monitoring
-- [Architecture](DESIGN.md) · Project structure and design choices
+Build the production image and run migrations once per release. This example runs the worker inside the API. Supply a private runtime file outside the repository with the [required production settings](docs/CONFIGURATION.md#production-requirements), including a PostgreSQL URL reachable from the container, HTTPS origins and Resend credentials.
 
-[Release notes](CHANGELOG.md) · [MIT license](LICENSE)
+```sh
+docker build -t my-api .
+docker run --rm --env-file /path/to/production.env my-api scripts/migrate.ts
+docker run --rm --env-file /path/to/production.env -e WORKER_MODE=embedded -e PORT=3000 -p 127.0.0.1:3000:3000 my-api
+```
+
+Put the API behind an HTTPS reverse proxy. Check `/ready` before routing traffic and monitor mail delivery separately.
+
+[Development](docs/DEVELOPMENT.md) · [Configuration](docs/CONFIGURATION.md) · [Deployment](docs/DEPLOYMENT.md) · [Architecture](DESIGN.md) · [Release notes](CHANGELOG.md) · [MIT license](LICENSE)

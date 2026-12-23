@@ -25,4 +25,4 @@ The client-address plugin resolves a single IP for both in-memory limiters. It a
 
 Unit tests run without PostgreSQL. Integration tests and the combined suite use a guarded, disposable database reset. The real-network rate-limit test complements in-process HTTP tests because peer addresses require a listening server.
 
-See [development](docs/DEVELOPMENT.md), [deployment](docs/DEPLOYMENT.md), [project conventions](AGENTS.md) and the [glossary](GLOSSARY.md).
+See [development](docs/DEVELOPMENT.md), [deployment](docs/DEPLOYMENT.md) and [project conventions](AGENTS.md).
