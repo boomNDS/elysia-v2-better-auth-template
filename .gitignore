@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+*.tsbuildinfo
+
+# env & secrets (keep the example committed)
+.env
+.env.*
+!.env.example
+
+# generated artifacts (rebuild with bun scripts/export-openapi.ts)
+openapi.json
+
+# test output
+coverage/
+
+# logs & OS noise
+*.log
+.DS_Store

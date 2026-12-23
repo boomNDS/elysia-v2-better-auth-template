@@ -1,0 +1,36 @@
+import { PgBoss } from 'pg-boss'
+
+export const mailQueue = 'auth-email'
+
+export function queueClient(
+	connectionString: string,
+	role: 'migration' | 'producer' | 'worker',
+	max = 3,
+) {
+	const boss = new PgBoss({
+		connectionString,
+		migrate: role === 'migration',
+		supervise: role === 'worker',
+		schedule: role === 'worker',
+		max,
+	})
+	boss.on('error', () => console.error('pg-boss client error', role))
+	return boss
+}
+
+export async function migrateQueue(url: string) {
+	const boss = queueClient(url, 'migration')
+	try {
+		await boss.start()
+		await boss.createQueue(mailQueue, {
+			retryLimit: 3,
+			retryDelay: 2,
+			retryBackoff: true,
+			expireInSeconds: 30,
+			retentionSeconds: 900,
+			deleteAfterSeconds: 3600,
+		})
+	} finally {
+		await boss.stop()
+	}
+}
