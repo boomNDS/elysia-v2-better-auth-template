@@ -27,18 +27,18 @@
 	"dependencies": {
 		"@elysia/cors": "2.0.0-rc.1",
 		"@elysia/openapi": "2.0.0-rc.1",
-		"better-auth": "1.7.31",
+		"better-auth": "1.7.32",
 		"drizzle-orm": "^0.45.4",
 		"elysia": "2.0.0-rc.4",
 		"elysia-rate-limit": "5.1.2",
 		"pg-boss": "12.43.0",
 		"pino": "^10.4.0",
 		"standardwebhooks": "1.4.2",
-		"typebox": "^1.4.7"
+		"typebox": "^1.4.12"
 	},
 	"devDependencies": {
-		"auth": "1.7.31",
-		"@biomejs/biome": "^2.6.11",
+		"auth": "1.7.32",
+		"@biomejs/biome": "^2.6.12",
 		"@elysia/eden": "2.0.0-rc.1",
 		"@pg-boss/dashboard": "2.1.1",
 		"bun-types": "^1.5.0",
