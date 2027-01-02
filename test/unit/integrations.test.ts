@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test'
 import { Webhook } from 'standardwebhooks'
 
 it('signs short-lived PUT URLs with fresh object keys on a custom S3 endpoint', async () => {
-	const { createUpload } = await import('../../src/libs/storage')
+	const { createUpload } = await import('../../examples/storage')
 	const client = new Bun.S3Client({
 		bucket: 'uploads',
 		endpoint: 'https://storage.example.com',
@@ -20,7 +20,7 @@ it('signs short-lived PUT URLs with fresh object keys on a custom S3 endpoint', 
 })
 
 it('verifies raw signed events and rejects altered or stale deliveries', async () => {
-	const { verifyWebhook } = await import('../../src/libs/webhook')
+	const { verifyWebhook } = await import('../../examples/webhook')
 	const secret = 'whsec_' + Buffer.alloc(32, 7).toString('base64')
 	const signer = new Webhook(secret)
 	const body = '{"ok": true}'
