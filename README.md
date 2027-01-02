@@ -6,7 +6,19 @@ A Bun API template with Elysia 2 RC, Better Auth, PostgreSQL and Drizzle ORM.
 
 ## Setup
 
-Choose **Use this template** on GitHub, clone your new repository and open its directory. Install Bun 1.5.0 and Docker with Compose. If ports 5432, 5433 or 8081 are busy, [configure local ports](docs/CONFIGURATION.md#local-compose-ports) before setup.
+<!-- template:start -->
+
+Choose **Use this template** on GitHub, clone the new repository and open its directory. With Bun 1.5.0 installed, run `bun run init` once to use the lowercase directory name and version `0.1.0`, or customize them before setup.
+
+```sh
+bun run init inventory-api --repo team/inventory-api --version 0.1.0 --description "Inventory service"
+```
+
+The command updates `package.json`, the root workspace in `bun.lock` and this README. It removes these instructions and drops the CI badge unless you provide `--repo owner/repo`. It leaves Git remotes, dependencies, environment files and databases alone.
+
+<!-- template:end -->
+
+Install Bun 1.5.0 and Docker with Compose. If ports 5432, 5433 or 8081 are busy, [configure local ports](docs/CONFIGURATION.md#local-compose-ports) before setup.
 
 ```sh
 bun run setup
@@ -17,15 +29,18 @@ Open [API docs](http://localhost:3000/docs) or check [database readiness](http:/
 
 Setup installs dependencies, starts PostgreSQL on `127.0.0.1:5432` by default and applies migrations. It creates a local auth secret only when `.env` is absent. For another database, follow [custom setup](docs/DEVELOPMENT.md#databases).
 
-## Features and stack
+## What ships with the API
 
-| Tools                      | What you get                                                                |
-| -------------------------- | --------------------------------------------------------------------------- |
-| Bun, Elysia 2 RC, TypeBox  | TypeScript routes, validated requests and OpenAPI docs                      |
-| Better Auth                | Email verification, password resets, cookie sessions and admin roles        |
-| PostgreSQL 18, Drizzle ORM | Migrations, paginated lists and transactional audit events for role changes |
-| pg-boss, Resend            | Encrypted email jobs with retries and separate or embedded workers          |
-| Pino, Elysia plugins       | Structured logs, request IDs, CORS, security headers and per-IP rate limits |
+| Capability     | Default behavior                                                    | Where to start                                               |
+| -------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
+| HTTP and types | Elysia 2 RC, request validation and OpenAPI                         | [Follow a request](DESIGN.md#follow-a-request)               |
+| Authentication | Better Auth, email verification and cookie sessions                 | [Sign in locally](#authentication)                           |
+| Access control | User and admin roles, permission checks and audited role changes    | [Add a role](docs/DEVELOPMENT.md#add-a-role-and-permissions) |
+| Data           | PostgreSQL 18, Drizzle migrations and paginated lists               | [Configure databases](docs/DEVELOPMENT.md#databases)         |
+| Email          | Local logging and encrypted production jobs with pg-boss and Resend | [Choose a worker mode](docs/DEPLOYMENT.md)                   |
+| Operations     | Request IDs, Pino logs, rate limits and readiness checks            | [Deploy the API](docs/DEPLOYMENT.md#roll-out-in-order)       |
+
+Start with the [customization checklist](docs/CUSTOMIZATION.md). The [optional examples](examples/README.md) cover owner-only CRUD, a typed Eden client, background jobs, S3 uploads and webhook verification. They add no routes or tables to the default API.
 
 ## Authentication
 
@@ -43,24 +58,30 @@ Expect a user object with the role `user`. For admin routes, use `admin@example.
 
 To test signup instead, register with a new email and follow the verification link in the development server logs. Browser clients must send `credentials: 'include'` and use an origin listed in `ALLOWED_ORIGINS`.
 
+For the first production administrator, follow [First administrator](docs/DEPLOYMENT.md#first-administrator). Further role changes use the audited API. Demoting the last active admin returns HTTP 409 with code `LAST_ADMIN`.
+
+For password reset emails, supply `redirectTo` with the URL of your frontend reset form. See the [browser reset flow](docs/DEVELOPMENT.md#password-reset).
+
 ## API endpoints
 
-| Method | Path                      | Access / purpose                                         |
-| ------ | ------------------------- | -------------------------------------------------------- |
-| POST   | `/api/auth/sign-up/email` | Register with `name`, `email`, and `password`            |
-| POST   | `/api/auth/sign-in/email` | Sign in with `email` and `password`                      |
-| POST   | `/api/auth/sign-out`      | End a session                                            |
-| GET    | `/api/auth/get-session`   | Read the current session                                 |
-| GET    | `/api/v1/me`              | Signed-in user                                           |
-| GET    | `/api/v1/users`           | Admin only, list users                                   |
-| PATCH  | `/api/v1/users/:id/role`  | Admin only, send `{"role":"admin"}` or `{"role":"user"}` |
-| GET    | `/api/v1/audit-events`    | Admin only, list audit events                            |
-| GET    | `/health`                 | Public process liveness                                  |
-| GET    | `/ready`                  | Database readiness (503 when unavailable)                |
-| GET    | `/docs`                   | Scalar documentation UI                                  |
-| GET    | `/openapi.json`           | Application OpenAPI specification                        |
+| Method | Path                               | Access / purpose                                         |
+| ------ | ---------------------------------- | -------------------------------------------------------- |
+| POST   | `/api/auth/sign-up/email`          | Register with `name`, `email`, and `password`            |
+| POST   | `/api/auth/sign-in/email`          | Sign in with `email` and `password`                      |
+| POST   | `/api/auth/request-password-reset` | Request a reset email with `email` and `redirectTo`      |
+| POST   | `/api/auth/reset-password`         | Set a password with a single-use token                   |
+| POST   | `/api/auth/sign-out`               | End a session                                            |
+| GET    | `/api/auth/get-session`            | Read the current session                                 |
+| GET    | `/api/v1/me`                       | Signed-in user                                           |
+| GET    | `/api/v1/users`                    | Admin only, list users                                   |
+| PATCH  | `/api/v1/users/:id/role`           | Admin only, send `{"role":"admin"}` or `{"role":"user"}` |
+| GET    | `/api/v1/audit-events`             | Requires `audit:read` (admin by default)                 |
+| GET    | `/health`                          | Public process liveness                                  |
+| GET    | `/ready`                           | Database readiness (503 when unavailable)                |
+| GET    | `/docs`                            | Scalar documentation UI                                  |
+| GET    | `/openapi.json`                    | Application OpenAPI specification                        |
 
-List endpoints accept `page` and `pageSize` (defaults 1 and 20, maximum page size 100). Use an [idempotency key](docs/DEVELOPMENT.md#retrying-a-role-change) when retrying a role change.
+Both lists return `{ data, pagination }`. Read [the response conventions](docs/DEVELOPMENT.md#response-conventions) before migrating an existing client. List endpoints accept `page` and `pageSize` (defaults 1 and 20, maximum page size 100). Use an [idempotency key](docs/DEVELOPMENT.md#retrying-a-role-change) when retrying a role change.
 
 ## Configuration
 
@@ -78,9 +99,9 @@ Local setup works with the defaults. Override them in `.env` as needed and keep 
 | `BETTER_AUTH_URL`    | `http://localhost:<PORT>`                         |
 | `ALLOWED_ORIGINS`    | `http://localhost:3000` regardless of port        |
 
-## Start a new project
+## Project structure
 
-Update `name` and `version` in `package.json`, match the root workspace name in `bun.lock` and point the CI badge at your repository. Use a separate database and secret for each project.
+Use a separate database and secret for each project. See [adding roles and permissions](docs/DEVELOPMENT.md#add-a-role-and-permissions) to customize access.
 
 ```text
 src/
@@ -91,9 +112,12 @@ src/
   plugins/     Auth guards, logging, rate limits and OpenAPI
   libs/        Shared auth, database, mail and queue code
 drizzle/       SQL migrations and snapshots
+examples/      Optional features and client examples
 scripts/       Setup, migrations, seeding and OpenAPI export
 test/          Unit and integration suites
 ```
+
+[Remove unused examples and tools](docs/DEVELOPMENT.md#removing-optional-features) to keep the project small.
 
 For your first endpoint, copy the [health route](src/routes/meta/index.ts) pattern into `src/routes/<feature>/index.ts`. Define request and response schemas in `model.ts`, put business logic in `service.ts` as needed and register the route with `.use()` in [src/app.ts](src/app.ts). See [users](src/routes/users/index.ts) for session and admin guards.
 
@@ -102,6 +126,7 @@ For your first endpoint, copy the [health route](src/routes/meta/index.ts) patte
 | Command                  | Purpose                                                      |
 | ------------------------ | ------------------------------------------------------------ |
 | `bun run dev`            | Start the API with hot reload                                |
+| `bun run openapi:export` | Write the application contract to `openapi.json`             |
 | `bun run db:generate`    | Generate migrations after a schema change                    |
 | `bun run db:migrate`     | Apply reviewed migrations to the configured database         |
 | `bun run dashboard`      | Inspect local queues on `DASHBOARD_PORT` with Node.js 22.12+ |

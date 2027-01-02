@@ -6,12 +6,14 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
+		"init": "bun --no-env-file scripts/init.ts",
 		"setup": "bun --no-env-file install --frozen-lockfile && bun scripts/setup.ts",
 		"test:unit": "NODE_ENV=test bun test --config=bunfig.unit.toml ./test/unit",
 		"test:integration": "NODE_ENV=test bun test ./test/integration",
 		"test:docker": "bash scripts/smoke.sh",
 		"security:check": "bun audit --audit-level=high",
 		"dev": "bun --hot src/index.ts",
+		"openapi:export": "bun --no-env-file scripts/export-openapi.ts",
 		"start": "bun src/index.ts",
 		"worker": "bun src/worker.ts",
 		"dashboard": "PGBOSS_DASHBOARD_READ_ONLY=true bun run dashboard:manage",
@@ -22,27 +24,28 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "bun scripts/migrate.ts",
 		"db:migrate:test": "NODE_ENV=test bun scripts/migrate.ts test",
+		"admin:promote": "bun scripts/admin-promote.ts",
 		"db:seed": "bun scripts/seed.ts"
 	},
 	"dependencies": {
 		"@elysia/cors": "2.0.0-rc.1",
 		"@elysia/openapi": "2.0.0-rc.1",
-		"better-auth": "1.7.31",
+		"better-auth": "1.7.32",
 		"drizzle-orm": "^0.45.4",
 		"elysia": "2.0.0-rc.4",
 		"elysia-rate-limit": "5.1.2",
 		"pg-boss": "12.43.0",
 		"pino": "^10.4.0",
-		"standardwebhooks": "1.4.2",
-		"typebox": "^1.4.7"
+		"typebox": "^1.4.13"
 	},
 	"devDependencies": {
-		"auth": "1.7.31",
-		"@biomejs/biome": "^2.6.11",
+		"auth": "1.7.32",
+		"@biomejs/biome": "^2.6.12",
 		"@elysia/eden": "2.0.0-rc.1",
 		"@pg-boss/dashboard": "2.1.1",
 		"bun-types": "^1.5.0",
 		"drizzle-kit": "^0.31.11",
+		"standardwebhooks": "1.4.2",
 		"typescript": "^7.1.2"
 	}
 }
