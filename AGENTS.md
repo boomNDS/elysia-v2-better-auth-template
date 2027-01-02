@@ -2,7 +2,11 @@
 
 Read [README](README.md) for commands and [DESIGN](DESIGN.md) for architecture. Check `package.json` and `bun.lock` for versions.
 
-Keep changes small. Reuse existing patterns and preserve validation, authorization and data safeguards. Use Ponytail for implementation, `elysiajs` for framework work and Superpowers for TDD, debugging and verification. If a skill is missing, say so and follow these rules. Clarify unsettled requirements once.
+Keep changes small. Reuse existing patterns and preserve validation, authorization and data safeguards. Clarify unsettled requirements once.
+
+Use `elysiajs` for framework work, `better-auth-best-practices` for authentication and permissions, and `postgres` for PostgreSQL schema design, indexes and migrations. Follow the repository's pinned tools, migration workflow and safety rules over generic skill examples. Never print generated secrets or run schema pushes from examples.
+
+Use Ponytail for implementation and Superpowers for TDD, debugging and verification when available globally. If a skill is missing, say so and follow these rules. See [skill setup](docs/DEVELOPMENT.md#optional-agent-skills).
 
 ## Testing
 

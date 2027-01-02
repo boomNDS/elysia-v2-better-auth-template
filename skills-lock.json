@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "elysiajs": {
+      "commit": "1466d85aa4f2a0fec91f71311e65bbfa91aa7dc5",
+      "computedHash": "a6c0405d2b902e2fe6227d612812d376f5ebb568ea55ec28634f92abf16485c4",
+      "skillPath": "elysia/SKILL.md",
+      "source": "elysiajs/skills",
+      "sourceType": "github"
+    },
+    "postgres": {
+      "commit": "973ba41773a676669857252c3d84e650e66fcf4b",
+      "computedHash": "63e18e741954dcacf82ad1c5a6bec321e2c40cdabebb4d321abfa124802ee3b7",
+      "skillPath": "skills/postgres/SKILL.md",
+      "source": "timescale/pg-aiguide",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

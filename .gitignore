@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# Installed agent skills (keep skills-lock.json)
+/.agents/skills/
+
 # builds
 dist/
 *.tsbuildinfo
@@ -10,7 +13,7 @@ dist/
 .env.*
 !.env.example
 
-# generated artifacts (rebuild with bun scripts/export-openapi.ts)
+# generated artifacts (rebuild with bun run openapi:export)
 openapi.json
 
 # test output

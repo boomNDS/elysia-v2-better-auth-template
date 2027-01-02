@@ -1,7 +1,7 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"vcs": { "enabled": false },
-	"files": { "includes": ["**", "!openapi.json"] },
+	"files": { "includes": ["**", "!openapi.json", "!!.agents/skills", "!skills-lock.json"] },
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",
