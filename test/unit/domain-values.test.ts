@@ -16,6 +16,6 @@ it('keeps role validation, permissions and database writes aligned', () => {
 })
 
 it('restricts audit entity types on both the writer and the database insert', () => {
-	expectTypeOf<AuditEventInput['entityType']>().toEqualTypeOf<'user'>()
-	expectTypeOf<typeof auditEvents.$inferInsert.entityType>().toEqualTypeOf<'user'>()
+	expectTypeOf<AuditEventInput['entityType']>().toEqualTypeOf<'user' | 'project'>()
+	expectTypeOf<typeof auditEvents.$inferInsert.entityType>().toEqualTypeOf<'user' | 'project'>()
 })
