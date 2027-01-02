@@ -1,66 +1,31 @@
 import { describe, expect, it } from 'bun:test'
-import { eq } from 'drizzle-orm'
 import { app } from '../../src/app'
 import { AuditEntityType } from '../../src/libs/audit/entity-type'
-import { db } from '../../src/libs/db'
-import { auditEvents, user as userTable } from '../../src/libs/db/table'
-import { sentMails } from '../../src/libs/mailer'
-
-const IP = '10.6.0.6'
-const password = 'correct-horse-battery-staple'
+import { auditEvents } from '../../src/libs/db/table'
+import { adminSession, verifiedSession } from './admin-session'
 
 const request = (path: string, init?: RequestInit & { cookie?: string }) =>
 	app.handle(
 		new Request(`http://localhost${path}`, {
 			...init,
 			headers: {
-				'x-forwarded-for': IP,
 				...(init?.cookie ? { cookie: init.cookie } : {}),
 				...init?.headers,
 			},
 		}),
 	)
 
-const postJson = (path: string, body: unknown, cookie?: string) =>
-	request(path, {
-		method: 'POST',
-		cookie,
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(body),
-	})
-
-const signupVerifyLogin = async (email: string, makeAdmin = false) => {
-	const signup = await postJson('/api/auth/sign-up/email', { name: email, email, password })
-	expect(signup.status).toBe(200)
-
-	const mail = sentMails.find((m) => m.to === email)
-	const url = new URL(/https?:\/\/\S+/.exec(mail!.text)![0])
-	await request(`${url.pathname}${url.search}`)
-
-	if (makeAdmin) await db.update(userTable).set({ role: 'admin' }).where(eq(userTable.email, email))
-
-	const login = await postJson('/api/auth/sign-in/email', { email, password })
-	expect(login.status).toBe(200)
-	return login.headers.get('set-cookie')!.split(';')[0]
-}
-
 describe('audit trail', () => {
 	it('records admin mutations and serves them to admins only', async () => {
-		const adminEmail = `audit-admin-${Date.now()}@example.com`
-		const targetEmail = `audit-target-${Date.now()}@example.com`
-		const adminCookie = await signupVerifyLogin(adminEmail, true)
-		const targetCookie = await signupVerifyLogin(targetEmail)
+		const adminCookie = await adminSession()
+		const target = await verifiedSession('user')
 
 		const anonymous = await request('/api/v1/audit-events')
 		expect(anonymous.status).toBe(401)
 
-		const forbidden = await request('/api/v1/audit-events', { cookie: targetCookie })
+		const forbidden = await request('/api/v1/audit-events', { cookie: target.cookie })
 		expect(forbidden.status).toBe(403)
-
-		const [target] = await db
-			.select({ id: userTable.id })
-			.from(userTable)
-			.where(eq(userTable.email, targetEmail))
+		expect(await forbidden.json()).toMatchObject({ detail: 'audit read permission required' })
 
 		const setRole = await request(`/api/v1/users/${target.id}/role`, {
 			method: 'PATCH',
@@ -72,13 +37,15 @@ describe('audit trail', () => {
 
 		const list = await request('/api/v1/audit-events', { cookie: adminCookie })
 		expect(list.status).toBe(200)
-		const events = (await list.json()) as {
-			actorId: string
-			action: string
-			entityType: string
-			entityId: string
-			metadata: Record<string, unknown>
-		}[]
+		const { data: events } = (await list.json()) as {
+			data: {
+				actorId: string
+				action: string
+				entityType: string
+				entityId: string
+				metadata: Record<string, unknown>
+			}[]
+		}
 		const event = events.find((e) => e.action === 'user.set-role' && e.entityId === target.id)
 		expect(event).toBeTruthy()
 		expect(event!.entityType).toBe('user')

@@ -36,8 +36,12 @@ export const auth = betterAuth({
 			}),
 	},
 	trustedOrigins: config.ALLOWED_ORIGINS,
-	// Admin mutations must use our transactional, audited application routes.
+	// Expose admin data and mutations only through guarded application routes.
 	disabledPaths: [
+		'/admin/get-user',
+		'/admin/list-users',
+		'/admin/list-user-sessions',
+		'/admin/has-permission',
 		'/admin/set-role',
 		'/admin/update-user',
 		'/admin/create-user',

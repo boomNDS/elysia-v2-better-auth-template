@@ -59,6 +59,16 @@ describe('hardening', () => {
 		}
 	})
 
+	it('blocks alternate admin reads', async () => {
+		const cookie = await adminSession()
+		for (const path of ['get-user?id=target', 'list-users'])
+			expect((await request('/api/auth/admin/' + path, cookie)).status).toBe(404)
+		for (const path of ['list-user-sessions', 'has-permission'])
+			expect((await request('/api/auth/admin/' + path, cookie, { userId: 'target' })).status).toBe(
+				404,
+			)
+	})
+
 	it('disables alternate admin mutations including all role-writing paths', async () => {
 		const cookie = await adminSession()
 		await db
@@ -100,19 +110,27 @@ describe('hardening', () => {
 		)
 		const first = await request('/api/v1/users?pageSize=2', cookie)
 		const second = await request('/api/v1/users?page=2&pageSize=2', cookie)
-		const a = (await first.json()) as { users: { id: string }[] }
-		const b = (await second.json()) as { users: { id: string }[] }
-		expect(a.users).toHaveLength(2)
-		expect(b.users).toHaveLength(2)
-		expect(new Set([...a.users, ...b.users].map((u) => u.id)).size).toBe(4)
+		const a = (await first.json()) as { data: { id: string }[] }
+		const b = (await second.json()) as { data: { id: string }[] }
+		expect(a).toMatchObject({ pagination: { page: 1, pageSize: 2, hasNextPage: true } })
+		expect(b).toMatchObject({ pagination: { page: 2, pageSize: 2, hasNextPage: true } })
+		expect(a.data).toHaveLength(2)
+		expect(b.data).toHaveLength(2)
+		expect(new Set([...a.data, ...b.data].map((u) => u.id)).size).toBe(4)
 		const combined = (await (await request('/api/v1/users?pageSize=4', cookie)).json()) as {
-			users: { id: string }[]
+			data: { id: string }[]
 		}
-		expect([...a.users, ...b.users]).toEqual(combined.users)
+		expect([...a.data, ...b.data]).toEqual(combined.data)
 		const defaults = (await (await request('/api/v1/users', cookie)).json()) as {
-			users: { id: string }[]
+			data: { id: string }[]
 		}
-		expect(defaults.users).toHaveLength(20)
+		expect(defaults.data).toHaveLength(20)
+		expect(defaults).toMatchObject({ pagination: { page: 1, pageSize: 20, hasNextPage: true } })
+		const empty = await request('/api/v1/users?page=1000000', cookie)
+		expect(await empty.json()).toEqual({
+			data: [],
+			pagination: { page: 1000000, pageSize: 20, hasNextPage: false },
+		})
 		for (const query of ['page=0', 'page=1.5', 'pageSize=101', 'pageSize=0', 'pageSize=2.5']) {
 			const response = await request(`/api/v1/users?${query}`, cookie)
 			expect(response.status).toBeGreaterThanOrEqual(400)

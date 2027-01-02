@@ -6,16 +6,20 @@ import { db } from '../../src/libs/db'
 import { user } from '../../src/libs/db/table'
 
 export async function adminSession() {
+	return (await verifiedSession('admin')).cookie
+}
+
+export async function verifiedSession(role: 'user' | 'admin') {
 	const id = crypto.randomUUID()
 	const email = `${id}@example.com`
-	await auth.api.signUpEmail({
-		body: { name: 'Admin', email, password: 'test-password-long-enough' },
+	const { user: created } = await auth.api.signUpEmail({
+		body: { name: 'Test account', email, password: 'test-password-long-enough' },
 	})
-	await db.update(user).set({ role: 'admin', emailVerified: true }).where(eq(user.email, email))
+	await db.update(user).set({ role, emailVerified: true }).where(eq(user.email, email))
 	const response = await auth.api.signInEmail({
 		body: { email, password: 'test-password-long-enough' },
 		asResponse: true,
 	})
 	expect(response.status).toBe(200)
-	return response.headers.get('set-cookie')!.split(';')[0]
+	return { id: created.id, cookie: response.headers.get('set-cookie')!.split(';')[0] }
 }

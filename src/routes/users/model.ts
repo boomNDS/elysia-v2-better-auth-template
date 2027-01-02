@@ -2,7 +2,7 @@ import { t, type UnwrapSchema } from 'elysia'
 import { type Static, Type } from 'typebox'
 import { Role } from '../../libs/auth/role'
 
-import { paginationQuery } from '../../libs/pagination'
+import { paginationQuery, paginationResponse } from '../../libs/pagination'
 
 export const setRoleHeaders = t.Object({
 	'idempotency-key': t.Optional(t.String({ pattern: '^[A-Za-z0-9._:-]{1,128}$' })),
@@ -28,5 +28,8 @@ export const publicUser = t.Object({
 })
 
 export const meResponse = t.Object({ user: publicUser })
-export const listUsersResponse = t.Object({ users: t.Array(publicUser) })
+export const listUsersResponse = t.Object({
+	data: t.Array(publicUser),
+	pagination: paginationResponse,
+})
 export const setRoleResponse = t.Object({ id: t.String(), role: setRoleBody.properties.role })

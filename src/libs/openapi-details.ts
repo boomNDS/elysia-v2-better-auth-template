@@ -1,6 +1,9 @@
+export const limited = { responses: { 429: { description: 'Too many requests' } } }
+
 export const secured = {
 	security: [{ sessionCookie: [] }],
 	responses: {
+		...limited.responses,
 		401: {
 			description: 'Authentication required',
 			content: {
@@ -18,23 +21,28 @@ export const secured = {
 	},
 }
 
-export const adminOnly = {
-	...secured,
-	responses: {
-		...secured.responses,
-		403: {
-			description: 'Admin role required',
-			content: {
-				'application/problem+json': {
-					example: {
-						type: 'FORBIDDEN',
-						code: 'FORBIDDEN',
-						status: 403,
-						title: 'Forbidden',
-						detail: 'admin role required',
+function restricted(message: string) {
+	return {
+		...secured,
+		responses: {
+			...secured.responses,
+			422: { description: 'Request validation failed' },
+			403: {
+				description: message,
+				content: {
+					'application/problem+json': {
+						example: {
+							type: 'FORBIDDEN',
+							code: 'FORBIDDEN',
+							status: 403,
+							title: 'Forbidden',
+							detail: message,
+						},
 					},
 				},
 			},
 		},
-	},
+	}
 }
+export const adminOnly = restricted('admin role required')
+export const auditRead = restricted('audit read permission required')

@@ -35,7 +35,7 @@ export const userRoutes = new Elysia({ name: 'users', prefix: '/api/v1' })
 			response: { 200: listUsersResponse },
 			detail: adminOnly,
 		},
-		async ({ query }) => ({ users: await listUsers(query) }),
+		({ query }) => listUsers(query),
 	)
 	.patch(
 		'/users/:id/role',
@@ -49,7 +49,8 @@ export const userRoutes = new Elysia({ name: 'users', prefix: '/api/v1' })
 				...adminOnly,
 				responses: {
 					...adminOnly.responses,
-					409: { description: 'Idempotency key reused for another role change' },
+					404: { description: 'User not found' },
+					409: { description: 'Last administrator or conflicting idempotency key' },
 				},
 			},
 		},

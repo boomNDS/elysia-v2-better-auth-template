@@ -5,5 +5,6 @@
 !src/**
 !scripts/
 !scripts/migrate.ts
+!scripts/admin-promote.ts
 !drizzle/
 !drizzle/**

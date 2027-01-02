@@ -29,8 +29,6 @@ function probe(trusted: boolean, code: string) {
 			BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
 			BETTER_AUTH_URL: 'https://api.example.com',
 			ALLOWED_ORIGINS: 'https://app.example.com',
-			RESEND_API_KEY: 'test-only',
-			RESEND_FROM: 'auth@example.com',
 			MAX_REQUEST_BODY_BYTES: '1024',
 			TRUSTED_PROXY_IPS: trusted ? '127.0.0.1' : '192.0.2.1',
 		},
@@ -74,4 +72,19 @@ it('falls back to the peer for malformed or multi-value proxy addresses', () => 
  `,
 	)
 	expect(statuses.slice(-2)).toEqual([429, 429])
+})
+
+it('keeps liveness, readiness and API limits independent and bounded', () => {
+	const statuses = probe(
+		false,
+		`
+ const get=async path=>(await fetch(origin+path)).status
+ for(const path of ['/api/v1/me','/health','/ready']){
+  statuses.push(await get(path))
+  for(let i=1;i<100;i++) await get(path)
+  statuses.push(await get(path))
+ }
+ `,
+	)
+	expect(statuses).toEqual([401, 429, 200, 429, 200, 429])
 })
