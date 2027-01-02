@@ -10,7 +10,7 @@ export const openApi = () => (app: Elysia) =>
 		.onAfterHandle(({ path, responseValue: response }) => {
 			if (path !== specPath || !response || typeof response !== 'object' || !('paths' in response))
 				return
-			// @elysia/openapi rc.1 replaces detail.responses when a response schema exists.
+			// @elysia/openapi rc.2 still replaces detail.responses when a response schema exists.
 			// Restore the declared error media types/examples without replacing success schemas.
 			const spec = response as {
 				paths: Record<string, Record<string, { responses?: Record<string, unknown> }>>

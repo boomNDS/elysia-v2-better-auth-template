@@ -1,6 +1,6 @@
 # Elysia v2 + Better Auth
 
-[![CI](https://github.com/boomNDS/elysia-v2-better-auth-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boomNDS/elysia-v2-better-auth-template/actions/workflows/ci.yml) ![Bun](https://img.shields.io/badge/Bun-black?logo=bun&logoColor=white) ![Elysia](https://img.shields.io/badge/Elysia-2.0.0--rc.4-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/boomNDS/elysia-v2-better-auth-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/boomNDS/elysia-v2-better-auth-template/actions/workflows/ci.yml) ![Bun](https://img.shields.io/badge/Bun-black?logo=bun&logoColor=white) ![Elysia](https://img.shields.io/badge/Elysia-2.0.0--rc.14-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white) ![License](https://img.shields.io/badge/license-MIT-green)
 
 A Bun API template with Elysia 2 RC, Better Auth, PostgreSQL and Drizzle ORM.
 

@@ -15,6 +15,7 @@
 - Use [the first-admin command](docs/DEPLOYMENT.md#first-administrator) to promote a verified account when no admin exists. The command records the promotion in the audit log.
 - The API can run without Resend credentials in separate worker mode. The standalone and embedded workers still require them.
 - Seed accounts now use normalized email addresses. The [password reset guide](docs/DEVELOPMENT.md#password-reset) and tests follow the email link through the frontend redirect.
+- Updated Elysia to 2.0.0-rc.14, Eden and OpenAPI to 2.0.0-rc.2, pg-boss to 12.44.1 and its dashboard to 2.1.2. The OpenAPI error response workaround is still required.
 - Updated Better Auth and its CLI to 1.7.32, TypeBox to 1.4.13 and Biome to 2.6.12. Install with `bun install --frozen-lockfile`. No new database migration is required.
 
 ### Developer tools
