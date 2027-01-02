@@ -14,6 +14,20 @@ Use one private PostgreSQL 18 database. Only the API needs a public HTTPS addres
 
 Scheduling runs inside the worker in either mode. The template defines no recurring jobs and needs no external cron service.
 
+## First administrator
+
+After migrations, register the intended administrator and verify their email. Confirm the account belongs to the intended operator and check the target database before running this one-off command with the API's production environment, including explicit `NODE_ENV=production` and `DATABASE_URL`.
+
+```sh
+bun run admin:promote --email owner@example.com
+```
+
+For the production image, use `scripts/admin-promote.ts --email owner@example.com` as the container arguments. The image already uses Bun as its entrypoint.
+
+The command requires an existing verified, unbanned account and refuses to run if any admin exists. The promotion and a `user.bootstrap-admin` audit event commit together. The event has a null actor because the operator runs outside an HTTP session. Restrict access to one-off tasks and retain operator logs.
+
+Use `PATCH /api/v1/users/:id/role` for later changes. Promote and verify a second administrator before demoting the first. The API returns `409 LAST_ADMIN` if no other verified, unbanned admin would remain.
+
 ## Choose a host
 
 These examples use separate mode. In embedded mode, omit the standalone worker and allow the API outbound access to Resend.
@@ -47,13 +61,14 @@ This image sets `bun` as its entrypoint. Use `scripts/migrate.ts` as the migrati
 
 ## Configure the environment
 
-Provision separate databases and credentials for staging and production. Enable backups, verify a restore and use the database provider's TLS settings. Keep PostgreSQL off the public internet. Allow the worker outbound HTTPS access to Resend.
+Provision separate databases and credentials for staging and production. Enable backups, verify a restore and use the database provider's TLS settings. Keep PostgreSQL off the public internet. Give Resend credentials and outbound HTTPS access to the worker process only. An API running an embedded worker needs both.
 
 Set the [required production variables](CONFIGURATION.md#production-requirements) for each process. Review [runtime options](CONFIGURATION.md#runtime-options) before scaling. Drain pending mail before rotating the shared secret so workers can decrypt existing jobs.
 
 ### Capacity and limits
 
 - `DB_POOL_MAX` defaults to 10 connections per API. `QUEUE_POOL_MAX` defaults to 3 per pg-boss client. Each accepts an integer from 1 to 100. Budget for one producer per API and one consumer per worker, including embedded workers. For example, one embedded replica defaults to 10 + 3 + 3 connections. Leave headroom for rolling deployments, migrations and operational tools.
+- Each probe has its own limit of 100 requests per minute per resolved IP per API process. Include all probes sharing a proxy address when choosing check intervals. An exhausted probe limit returns 429.
 - `MAX_REQUEST_BODY_BYTES` defaults to 1048576. Align the ingress request limit with the API. Direct S3 uploads need separate storage policies.
 
 ### Trusted proxies
