@@ -41,15 +41,22 @@ describe('configuration safety', () => {
 		}
 	})
 
-	it('requires Resend configuration at production startup', () => {
-		for (const config of [{ RESEND_API_KEY: 'test-only' }, { RESEND_FROM: 'auth@example.com' }]) {
-			const result = runIsolated('src/libs/mailer/index.ts', {
-				NODE_ENV: 'production',
-				BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
-				...config,
-			})
-			expect(result.exitCode).not.toBe(0)
-			expect(result.stderr.toString()).toContain('RESEND_')
+	it('loads the production API without worker credentials', () => {
+		const result = runIsolated('src/app.ts', production)
+		expect(result.exitCode).toBe(0)
+	})
+
+	it('requires Resend configuration before starting either production worker', () => {
+		for (const entry of ['src/worker.ts', 'src/index.ts']) {
+			for (const config of [{ RESEND_API_KEY: 'test-only' }, { RESEND_FROM: 'auth@example.com' }]) {
+				const result = runIsolated(entry, {
+					...production,
+					WORKER_MODE: entry === 'src/index.ts' ? 'embedded' : 'separate',
+					...config,
+				})
+				expect(result.exitCode).not.toBe(0)
+				expect(result.stderr.toString()).toContain('RESEND_')
+			}
 		}
 	})
 
@@ -59,7 +66,8 @@ describe('configuration safety', () => {
 				'-e',
 				`
 			import assert from 'node:assert/strict'
-			import { delivery as mailer } from './src/libs/mailer'
+			import { resendMailer } from './src/libs/mailer/resend'
+			const mailer=resendMailer()
 			const mail = { to: 'delivered@resend.dev', subject: 'Reset', text: 'private-link' }
 			const requests = []
 			globalThis.fetch = async (url, options) => {
@@ -287,6 +295,19 @@ it('rejects invalid or overlapping Compose ports before setup starts Docker', ()
 	}
 })
 
+it('keeps local tool ports out of API configuration', () => {
+	const result = runIsolated(
+		[
+			'-e',
+			`import {config} from './src/libs/config'
+	console.log(['POSTGRES_PORT','POSTGRES_TEST_PORT','PGWEB_PORT'].some(k=>k in config))`,
+		],
+		{ PGWEB_PORT: 'unused' },
+	)
+	expect(result.exitCode).toBe(0)
+	expect(result.stdout.toString().trim()).toBe('false')
+})
+
 describe('shared configuration', () => {
 	const probe = (settings: Record<string, string>) =>
 		runIsolated(
@@ -295,8 +316,7 @@ describe('shared configuration', () => {
 				`import { config } from './src/libs/config'
 				import { dashboardConfig } from './scripts/dashboard'
 				const dashboard = dashboardConfig()
-				console.log(JSON.stringify([config.PORT, config.POSTGRES_PORT, config.POSTGRES_TEST_PORT,
-					config.PGWEB_PORT, dashboard.DASHBOARD_PORT, new URL(dashboard.DASHBOARD_DATABASE_URL).port]))`,
+				console.log(JSON.stringify([config.PORT, dashboard.DASHBOARD_PORT, new URL(dashboard.DASHBOARD_DATABASE_URL).port]))`,
 			],
 			settings,
 		)
@@ -304,23 +324,14 @@ describe('shared configuration', () => {
 	it('uses the local database for the dashboard independently of the API URL', () => {
 		const defaults = probe({})
 		expect(defaults.exitCode).toBe(0)
-		expect(JSON.parse(defaults.stdout.toString())).toEqual([3000, 5432, 5433, 8081, 8082, '5432'])
+		expect(JSON.parse(defaults.stdout.toString())).toEqual([3000, 8082, '5432'])
 		const custom = probe({
 			PORT: '3100',
 			POSTGRES_PORT: '15432',
-			POSTGRES_TEST_PORT: '15433',
-			PGWEB_PORT: '18081',
 			DASHBOARD_PORT: '18082',
 			DATABASE_URL: 'postgres://localhost:1/app',
 		})
-		expect(JSON.parse(custom.stdout.toString())).toEqual([
-			3100,
-			15432,
-			15433,
-			18081,
-			18082,
-			'15432',
-		])
+		expect(JSON.parse(custom.stdout.toString())).toEqual([3100, 18082, '15432'])
 		const override = probe({ DASHBOARD_DATABASE_URL: 'postgres://localhost:25432/app' })
 		expect(JSON.parse(override.stdout.toString()).at(-1)).toBe('25432')
 	})

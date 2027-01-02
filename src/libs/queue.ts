@@ -1,6 +1,7 @@
 import { PgBoss } from 'pg-boss'
 
 export const mailQueue = 'auth-email'
+export const mailKey = (secret: string) => `${mailQueue}:${secret}`
 
 export function queueClient(
 	connectionString: string,

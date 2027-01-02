@@ -42,8 +42,6 @@ export function databaseConfig() {
 	const port = postgresPort()
 	const test = testPort()
 	return {
-		POSTGRES_PORT: port,
-		POSTGRES_TEST_PORT: test,
 		QUEUE_POOL_MAX: poolSize('QUEUE_POOL_MAX', 3),
 		DATABASE_URL: databaseUrl(
 			'DATABASE_URL',

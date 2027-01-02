@@ -1,6 +1,6 @@
 import { Type } from 'typebox'
 import { Value } from 'typebox/value'
-import { databaseConfig, databasePoolSize, pgwebPort } from './db/config'
+import { databaseConfig, databasePoolSize } from './db/config'
 import { normalizeIp } from './ip'
 import { readPort } from './port'
 
@@ -64,7 +64,6 @@ function loadConfig() {
 	const port = readPort('PORT', 3000)
 	const raw = {
 		...databaseConfig(),
-		PGWEB_PORT: pgwebPort(),
 		WORKER_MODE: source.WORKER_MODE ?? WorkerMode.SEPARATE,
 		DB_POOL_MAX: databasePoolSize(),
 		MAX_REQUEST_BODY_BYTES: Number(source.MAX_REQUEST_BODY_BYTES ?? 1048576),

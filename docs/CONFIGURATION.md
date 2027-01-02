@@ -2,11 +2,15 @@
 
 Use [the example file](../.env.example) locally. The [setup command](../README.md#setup) targets the local Compose database and creates a private `.env` only when absent. Set deployment values in your host's runtime settings or secret store. Never commit credentials or include them in images.
 
-The [runtime config](../src/libs/config.ts) validates API and worker settings at startup. [Database settings](../src/libs/db/config.ts) are shared with Drizzle and migrations, which can run without [Resend credentials](../src/libs/mailer/config.ts). The [setup](../scripts/setup.ts), [seed](../scripts/seed.ts) and [dashboard](../scripts/dashboard.ts) scripts own their command-specific defaults. Compose interpolates host ports separately.
+The [runtime config](../src/libs/config.ts) validates API and worker settings at startup. [Database settings](../src/libs/db/config.ts) are shared with Drizzle and migrations, which can run without [Resend credentials](../src/libs/mailer/resend.ts). The [setup](../scripts/setup.ts), [seed](../scripts/seed.ts) and [dashboard](../scripts/dashboard.ts) scripts own their command-specific defaults. Compose interpolates host ports separately.
 
 ## Production requirements
 
-Set all seven variables for both the API and worker. The migration command needs only the first two. The production image sets `NODE_ENV` automatically.
+The production image sets `NODE_ENV` automatically. Configure credentials by process.
+
+- **Migrations** require `NODE_ENV` and `DATABASE_URL`.
+- **API with a separate worker** requires the first five settings below. Keep Resend credentials on the worker.
+- **Standalone worker or API with an embedded worker** requires all seven settings. Both worker modes validate Resend credentials before processing jobs.
 
 | Variable             | Local default                                        | Production value                                                                                               |
 | -------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |

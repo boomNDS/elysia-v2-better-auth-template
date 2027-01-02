@@ -14,8 +14,6 @@ for (const mode of ['separate', 'embedded'])
 			WORKER_MODE: mode,
 			DATABASE_URL: config.TEST_DATABASE_URL,
 			BETTER_AUTH_SECRET: 'test-only-explicit-secret-0123456789abcdef',
-			RESEND_API_KEY: 'test-only',
-			RESEND_FROM: 'auth@example.com',
 		}
 		const producer = Bun.spawnSync({
 			cmd: [
@@ -66,7 +64,7 @@ for (const mode of ['separate', 'embedded'])
 			} else await import('./src/worker')
 		`,
 			],
-			env: production,
+			env: { ...production, RESEND_API_KEY: 'test-only', RESEND_FROM: 'auth@example.com' },
 			stdout: 'pipe',
 			stderr: 'pipe',
 		})
