@@ -31,20 +31,18 @@ function seedConfig() {
 
 const { auth } = await import('../src/libs/auth/better-auth')
 for (const seed of seedConfig()) {
-	const existing = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email))
+	const email = seed.email.trim().toLowerCase()
+	const existing = await db.select({ id: user.id }).from(user).where(eq(user.email, email))
 	if (existing.length > 0) {
-		console.log(`skip ${seed.email} (already exists)`)
+		console.log(`skip ${email} (already exists)`)
 		continue
 	}
 
-	await auth.api.signUpEmail({
-		body: { email: seed.email, password: seed.password, name: seed.name },
+	const { user: created } = await auth.api.signUpEmail({
+		body: { email, password: seed.password, name: seed.name },
 	})
-	await db
-		.update(user)
-		.set({ emailVerified: true, role: seed.role })
-		.where(eq(user.email, seed.email))
-	console.log(`seeded ${seed.email} (${seed.role})`)
+	await db.update(user).set({ emailVerified: true, role: seed.role }).where(eq(user.id, created.id))
+	console.log(`seeded ${email} (${seed.role})`)
 }
 
 await sql.end()
